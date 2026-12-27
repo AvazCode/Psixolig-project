@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { generateQuestions, getAiErrorMessage, isAiConfigured, type Advice } from '../core/ai';
+import { AiSettings } from '../components/AiSettings';
+import { generateQuestions, getAiErrorMessage, useIsAiConfigured, type Advice } from '../core/ai';
 import { AiCard } from './AiCard';
 import { AnswerOverview } from './AnswerOverview';
 import { ANSWER_OPTIONS, DISCLAIMER, RECOMMENDATION_LEVELS, type Test } from '../core/content';
@@ -16,9 +17,10 @@ type Props = {
   onSubmit: (draft: CaseDraft) => void;
 };
 
-type Stage = 'intro' | 'questions' | 'result' | 'send';
+type Stage = 'intro' | 'aiSettings' | 'questions' | 'result' | 'send';
 
 export function TestFlow({ baseTest, onExit, onFindSpecialist, onSubmit }: Props) {
+  const isAiConfigured = useIsAiConfigured();
   const [stage, setStage] = useState<Stage>('intro');
   const [test, setTest] = useState(baseTest);
   const [usesAi, setUsesAi] = useState(false);
@@ -76,12 +78,29 @@ export function TestFlow({ baseTest, onExit, onFindSpecialist, onSubmit }: Props
     </View>
   );
 
+  const openAiSettings = () => {
+    setAiError(null);
+    setStage('aiSettings');
+  };
+
+  if (stage === 'aiSettings') return <AiSettings onBack={() => setStage('intro')} />;
+
   if (stage === 'intro') {
     return (
       <Page key="intro" onBack={onExit}>
         <Text style={ui.eyebrow}>{totalSteps} TA SAVOL</Text>
         <Text style={ui.title}>{baseTest.title}</Text>
         <Text style={ui.body}>{baseTest.description}.</Text>
+        {!isAiConfigured && (
+          <View style={[ui.card, ui.cardHighlight]}>
+            <Text style={ui.heading}>AI bilan</Text>
+            <Text style={ui.body}>
+              AI savollarni siz uchun yangidan tuzadi va shaxsiy maslahat beradi. Buning uchun avval
+              o'z kalitingizni ulang.
+            </Text>
+            <Button label="AI'ni ulash" onPress={openAiSettings} />
+          </View>
+        )}
         {isAiConfigured && (
           <View style={[ui.card, ui.cardHighlight]}>
             <Text style={ui.heading}>AI bilan</Text>
@@ -103,6 +122,14 @@ export function TestFlow({ baseTest, onExit, onFindSpecialist, onSubmit }: Props
               disabled={isGenerating}
               onPress={startWithAi}
             />
+            {aiError !== null && (
+              <Button
+                label="AI sozlamalari"
+                variant="secondary"
+                disabled={isGenerating}
+                onPress={openAiSettings}
+              />
+            )}
           </View>
         )}
         <Button

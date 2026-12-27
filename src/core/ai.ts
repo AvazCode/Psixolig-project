@@ -1,11 +1,13 @@
+import { getAiKey, useAiKey } from './aiKey';
 import { ANSWER_OPTIONS, type Question, type Test } from './content';
 
+// Users connect their own key in the app (see aiKey.ts). The two values below are optional and
+// make the AI work for everyone at the expense of one key.
 // DEMO ONLY: an EXPO_PUBLIC_ key is readable by anyone who has the built app.
-// A real product must call the AI from its own server.
-const API_KEY = process.env.EXPO_PUBLIC_GROQ_API_KEY;
+const SHARED_KEY = process.env.EXPO_PUBLIC_GROQ_API_KEY;
 // Set when the site is shared through scripts/share.mjs, which keeps the key on the server.
 const PROXY_URL = process.env.EXPO_PUBLIC_AI_PROXY_URL;
-const API_URL = PROXY_URL || 'https://api.groq.com/openai/v1/chat/completions';
+const GROQ_URL = 'https://api.groq.com/openai/v1';
 const MODEL = 'openai/gpt-oss-120b';
 const TIMEOUT_MS = 20000;
 const MAX_TIPS = 3;
@@ -46,11 +48,25 @@ export function getAiErrorMessage(error: unknown): string {
 
 function describeStatus(status: number): string {
   if (status === 429) return 'AI limiti vaqtincha tugadi. Birozdan keyin urining.';
-  if (status === 401 || status === 403) return 'AI kaliti ishlamayapti.';
+  if (status === 401)
+    return "AI kaliti noto'g'ri yoki o'chirilgan. Uni AI sozlamalarida tekshiring.";
+  if (status === 403)
+    return "Groq ulanishga ruxsat bermadi. VPN yoqilgan bo'lsa, o'chirib ko'ring.";
   return 'AI xizmatida nosozlik bor.';
 }
 
-export const isAiConfigured = Boolean(PROXY_URL || API_KEY);
+export const hasSharedAi = Boolean(PROXY_URL || SHARED_KEY);
+
+export function useIsAiConfigured(): boolean {
+  return useAiKey() !== null || hasSharedAi;
+}
+
+// The user's own key always comes first, so the shared one is not spent on them.
+function getConnection(): { url: string; key?: string } {
+  const ownKey = getAiKey();
+  if (!ownKey && PROXY_URL) return { url: PROXY_URL };
+  return { url: `${GROQ_URL}/chat/completions`, key: ownKey ?? SHARED_KEY };
+}
 
 // Models mix several apostrophe and hyphen characters; keep the text consistent.
 function cleanText(value: unknown): string {
@@ -69,30 +85,20 @@ type JsonRequest = {
   maxTokens: number;
 };
 
-async function askForJson({ system, user, temperature, effort, maxTokens }: JsonRequest) {
+async function fetchJson(url: string, key: string | undefined, body?: object) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   try {
     let response: Response;
     try {
-      response = await fetch(API_URL, {
-        method: 'POST',
+      response = await fetch(url, {
+        method: body ? 'POST' : 'GET',
         headers: {
-          'Content-Type': 'application/json',
-          ...(PROXY_URL ? {} : { Authorization: `Bearer ${API_KEY}` }),
+          ...(body && { 'Content-Type': 'application/json' }),
+          ...(key && { Authorization: `Bearer ${key}` }),
         },
-        body: JSON.stringify({
-          model: MODEL,
-          temperature,
-          reasoning_effort: effort,
-          max_completion_tokens: maxTokens,
-          response_format: { type: 'json_object' },
-          messages: [
-            { role: 'system', content: system },
-            { role: 'user', content: user },
-          ],
-        }),
+        body: body && JSON.stringify(body),
         signal: controller.signal,
       });
     } catch {
@@ -103,12 +109,31 @@ async function askForJson({ system, user, temperature, effort, maxTokens }: Json
       );
     }
     if (!response.ok) throw new AiError(describeStatus(response.status));
-
-    const data = await response.json();
-    return JSON.parse(data.choices[0].message.content);
+    return await response.json();
   } finally {
     clearTimeout(timer);
   }
+}
+
+// Throws an AiError unless Groq accepts the key. Listing the models spends no tokens.
+export async function checkAiKey(key: string): Promise<void> {
+  await fetchJson(`${GROQ_URL}/models`, key);
+}
+
+async function askForJson({ system, user, temperature, effort, maxTokens }: JsonRequest) {
+  const { url, key } = getConnection();
+  const data = await fetchJson(url, key, {
+    model: MODEL,
+    temperature,
+    reasoning_effort: effort,
+    max_completion_tokens: maxTokens,
+    response_format: { type: 'json_object' },
+    messages: [
+      { role: 'system', content: system },
+      { role: 'user', content: user },
+    ],
+  });
+  return JSON.parse(data.choices[0].message.content);
 }
 
 // Retries once if the questions break a rule. Network and rate limit errors are not retried,

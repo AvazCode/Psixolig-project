@@ -1,13 +1,23 @@
 # Maxfiy kalitlar
 
-## AI kalitini ulash
+## Har kim o'z kalitini ulaydi (tavsiya etiladi)
+
+Bosh sahifadagi **AI yordamchi** kartasini oching va ko'rsatilgan qadamlar bo'yicha Groq kalitini saqlang. `.env` fayl kerak emas.
+
+- Kalit saqlashdan oldin Groq'da tekshiriladi.
+- Telefonda u shifrlangan holda (SecureStore), brauzerda shu brauzer xotirasida shifrlanmasdan saqlanadi. Umumiy kompyuterda ishdan keyin **Kalitni o'chirish**ni bosing.
+- Bu kalit bilan so'rovlar to'g'ridan-to'g'ri Groq'ga ketadi va `.env.local`dagi kalitdan ustun turadi.
+
+Ilovani boshqalarga bersangiz va ular sizning kalitingizni ishlatishini istamasangiz, `.env.local` yaratmang.
+
+## Hamma uchun bitta kalit (ixtiyoriy)
 
 1. [Groq Console](https://console.groq.com/keys)da kalit oling.
 2. `.env.example` faylidan nusxa olib, `.env.local` deb nomlang.
 3. Kalitni yozing: `EXPO_PUBLIC_GROQ_API_KEY=...`
 4. Serverni qayta ishga tushiring.
 
-Kalit bo'lmasa, ilova tayyor savollar bilan ishlaydi.
+O'z kalitini ulamagan har bir odam shu kalitni ishlatadi. Hech qanday kalit bo'lmasa, ilova tayyor savollar bilan ishlaydi.
 
 ## Kalit Git'ga tushmasligi uchun
 
@@ -17,7 +27,7 @@ Kalit bo'lmasa, ilova tayyor savollar bilan ishlaydi.
 
 Tekshiruv `--no-verify` bilan chetlab o'tiladi, shuning uchun bu parametrni ishlatmang.
 
-## Qaysi buyruqda kalit qayerda bo'ladi
+## Qaysi buyruqda `.env.local` kaliti qayerda bo'ladi
 
 `EXPO_PUBLIC_` bilan boshlangan qiymat ilova kodiga qo'shiladi va uni ochgan odam ko'ra oladi.
 

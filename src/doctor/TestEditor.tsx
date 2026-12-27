@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { generateQuestions, getAiErrorMessage, isAiConfigured } from '../core/ai';
+import { AiSettings } from '../components/AiSettings';
+import { generateQuestions, getAiErrorMessage, useIsAiConfigured } from '../core/ai';
 import {
   ADULT_CRISIS_QUESTION,
   ANSWER_OPTIONS,
@@ -33,6 +34,8 @@ function createRow(question: Question = { text: '', topic: '' }): Row {
 }
 
 export function TestEditor({ test, otherTitles, onBack, onSave }: Props) {
+  const isAiConfigured = useIsAiConfigured();
+  const [isAiSettingsOpen, setIsAiSettingsOpen] = useState(false);
   const [title, setTitle] = useState(test?.title ?? '');
   const [description, setDescription] = useState(test?.description ?? '');
   const [audience, setAudience] = useState(test?.isAboutChild ? 'child' : 'adult');
@@ -111,6 +114,9 @@ export function TestEditor({ test, otherTitles, onBack, onSave }: Props) {
     onSave(buildTest());
   };
 
+  // Shown in place of the form, whose unsaved text stays in the state above.
+  if (isAiSettingsOpen) return <AiSettings onBack={() => setIsAiSettingsOpen(false)} />;
+
   return (
     <Page onBack={onBack}>
       <Text style={ui.title}>{test ? "Bo'limni tahrirlash" : "Yangi bo'lim"}</Text>
@@ -142,21 +148,30 @@ export function TestEditor({ test, otherTitles, onBack, onSave }: Props) {
         Javoblar doim bir xil: {ANSWER_OPTIONS.map((option) => option.label).join(', ')}. Savolni
         shunday yozingki, tez-tez uchrashi yomonroq holatni bildirsin.
       </Text>
-      {isAiConfigured && (
-        <View style={[ui.card, ui.cardHighlight]}>
-          <Text style={ui.body}>
-            AI bo'lim nomi va tavsifi asosida {AI_QUESTION_COUNT} ta savol taklif qiladi. Saqlashdan
-            oldin ularni o'qib, tuzating.
-          </Text>
-          <FormError message={aiError} />
+      <View style={[ui.card, ui.cardHighlight]}>
+        <Text style={ui.body}>
+          AI bo'lim nomi va tavsifi asosida {AI_QUESTION_COUNT} ta savol taklif qiladi. Saqlashdan
+          oldin ularni o'qib, tuzating.
+        </Text>
+        <FormError message={aiError} />
+        {isAiConfigured && (
           <Button
             label={isGenerating ? 'AI savol tuzmoqda...' : 'AI savol taklif qilsin'}
             variant="outline"
             disabled={isGenerating || !canAddRow}
             onPress={addAiQuestions}
           />
-        </View>
-      )}
+        )}
+        <Button
+          label={isAiConfigured ? 'AI sozlamalari' : "AI'ni ulash"}
+          variant={isAiConfigured ? 'secondary' : 'outline'}
+          disabled={isGenerating}
+          onPress={() => {
+            setAiError(null);
+            setIsAiSettingsOpen(true);
+          }}
+        />
+      </View>
       {rows.map((row, index) => (
         <View key={row.key} style={ui.card}>
           <Field

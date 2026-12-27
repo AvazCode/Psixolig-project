@@ -24,6 +24,7 @@
 | `logic.ts`      | Ball va tavsiya                                                  |
 | `validation.ts` | Kiritilgan ma'lumotni tekshirish                                 |
 | `ai.ts`         | Groq so'rovlari                                                  |
+| `aiKey.ts`      | Foydalanuvchining o'z Groq kalitini saqlash                      |
 | `back.ts`       | Brauzer va Android "orqaga" tugmasi                              |
 
 ## Nimani qayerda o'zgartirish kerak

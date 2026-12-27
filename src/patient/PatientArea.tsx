@@ -1,3 +1,4 @@
+import { AiSettings } from '../components/AiSettings';
 import type { Tab } from '../components/Header';
 import { findBookable, getActiveBookings, splitByTime, type BookingRequest } from '../core/booking';
 import type { Test } from '../core/content';
@@ -19,6 +20,7 @@ export type Route = {
   specialty?: string;
   test?: Test;
   booking?: BookingRequest;
+  isAiSettings?: boolean;
 };
 
 type Props = {
@@ -39,9 +41,12 @@ export function PatientArea(props: Props) {
   const myCases = data.cases.filter((item) => item.isMine);
 
   const openBooking = (booking: BookingRequest) => onChangeRoute({ ...route, booking });
-  const closeInnerPage = () => onChangeRoute({ ...route, test: undefined, booking: undefined });
+  const closeInnerPage = () =>
+    onChangeRoute({ ...route, test: undefined, booking: undefined, isAiSettings: false });
   const openHome = () => onOpenRoute({ tab: 'home' });
   const openRequests = () => onOpenRoute({ tab: 'requests' });
+
+  if (route.isAiSettings) return <AiSettings onBack={closeInnerPage} />;
 
   if (route.test) {
     const specialty = route.test.isAboutChild ? CHILD_SPECIALIST : ALL_SPECIALISTS;
@@ -88,6 +93,7 @@ export function PatientArea(props: Props) {
           now={now}
           onStart={(test) => onChangeRoute({ ...route, test })}
           onOpenVisits={openRequests}
+          onOpenAiSettings={() => onChangeRoute({ ...route, isAiSettings: true })}
           onOpenWellness={(wellnessSection) => onOpenRoute({ tab: 'wellness', wellnessSection })}
         />
       );

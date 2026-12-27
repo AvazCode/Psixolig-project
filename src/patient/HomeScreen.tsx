@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { COLORS, Grid, Page, ui, useIsWide } from '../components/ui';
 import { getAdsFor } from '../core/ads';
+import { useIsAiConfigured } from '../core/ai';
 import { FAQ } from '../core/articles';
 import type { Booking } from '../core/booking';
 import { APP_TITLE, CRISIS_MESSAGE, DISCLAIMER, HOW_IT_WORKS, type Test } from '../core/content';
@@ -15,6 +16,7 @@ type HomeProps = AdvertsProps & {
   now: Date;
   onStart: (test: Test) => void;
   onOpenVisits: () => void;
+  onOpenAiSettings: () => void;
   onOpenWellness: (section: WellnessSection) => void;
 };
 
@@ -37,8 +39,18 @@ const WELLNESS_LINKS: { section: WellnessSection; title: string; text: string }[
 ];
 
 export function HomeScreen(props: HomeProps) {
-  const { tests, nextVisit, now, onStart, onOpenVisits, onOpenWellness, ...advertsProps } = props;
+  const {
+    tests,
+    nextVisit,
+    now,
+    onStart,
+    onOpenVisits,
+    onOpenAiSettings,
+    onOpenWellness,
+    ...advertsProps
+  } = props;
   const isWide = useIsWide();
+  const isAiConfigured = useIsAiConfigured();
   const visibleTests = tests.filter((test) => !test.isHidden);
   const firstTest = visibleTests.at(0);
   return (
@@ -91,6 +103,20 @@ export function HomeScreen(props: HomeProps) {
           </Pressable>
         ))}
       </Grid>
+
+      <Pressable
+        accessibilityRole="button"
+        onPress={onOpenAiSettings}
+        style={({ pressed }) => [ui.card, ui.cardHighlight, pressed && ui.pressed]}
+      >
+        <Text style={ui.heading}>
+          {isAiConfigured ? 'AI yordamchi ulangan' : 'AI yordamchi ulanmagan'}
+        </Text>
+        <Text style={ui.body}>
+          AI test savollarini siz uchun yangidan tuzadi va shaxsiy maslahat beradi.
+        </Text>
+        <Text style={ui.link}>{isAiConfigured ? 'AI sozlamalari →' : "AI'ni ulash →"}</Text>
+      </Pressable>
 
       <Text style={[ui.title, styles.section]}>O'zingizga g'amxo'rlik</Text>
       <View style={[styles.wellness, isWide && ui.flexRow]}>

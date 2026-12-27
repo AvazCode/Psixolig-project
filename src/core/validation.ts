@@ -113,6 +113,18 @@ export function validateQuestion(value: string, previous: string[]): string | nu
   return isRepeated ? 'Bu savol takrorlangan.' : null;
 }
 
+// Copying often adds spaces or line breaks, which a key never contains.
+export function cleanAiKey(value: string): string {
+  return value.replace(/\s/g, '');
+}
+
+export function validateAiKey(value: string): string | null {
+  const key = cleanAiKey(value);
+  if (key === '') return "Kalitni maydonga qo'ying.";
+  if (!key.startsWith('gsk_')) return 'Groq kaliti «gsk_» bilan boshlanadi. Uni qayta nusxalang.';
+  return /^gsk_[A-Za-z0-9]{20,}$/.test(key) ? null : "Kalit to'liq emas. Uni qayta nusxalang.";
+}
+
 // Medical adverts must not promise a result.
 const FORBIDDEN_CLAIMS = /100\s*(%|foiz)|kafolat|butunlay (davola|tuzat)/i;
 
