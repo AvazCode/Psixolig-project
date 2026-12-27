@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import type { Profile } from '../content';
-import { Button, ConfirmButton, Field, Page, ui } from '../ui';
-import { cleanSpaces, LIMITS, validateName, validateText } from '../validation';
+import type { Profile } from '../core/content';
+import { Button, ConfirmButton, Field, Page, ui } from '../components/ui';
+import { cleanSpaces, LIMITS, validateFee, validateName, validateText } from '../core/validation';
 
 type Props = { profile: Profile; onSave: (profile: Profile) => void; onReset: () => void };
 
 export function ProfileSection({ profile, onSave, onReset }: Props) {
   const [name, setName] = useState(profile.name);
   const [role, setRole] = useState(profile.role);
+  const [price, setPrice] = useState(String(profile.price));
   const [details, setDetails] = useState(profile.details);
   const [showErrors, setShowErrors] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
@@ -16,6 +17,7 @@ export function ProfileSection({ profile, onSave, onReset }: Props) {
   const errors = {
     name: validateName(name),
     role: validateText(role, 'Mutaxassislik', 3, LIMITS.roleMax),
+    price: validateFee(price),
     details: validateText(details, "Qo'shimcha ma'lumot", 5, LIMITS.adTextMax),
   };
 
@@ -27,6 +29,7 @@ export function ProfileSection({ profile, onSave, onReset }: Props) {
       name: cleanSpaces(name),
       role: cleanSpaces(role),
       details: cleanSpaces(details),
+      price: Number(price.replace(/\s/g, '')),
     });
     setIsSaved(true);
   };
@@ -65,12 +68,25 @@ export function ProfileSection({ profile, onSave, onReset }: Props) {
           error={showErrors ? errors.details : null}
           multiline
         />
-        <Button label={isSaved ? 'Saqlandi' : 'Profilni saqlash'} disabled={isSaved} onPress={save} />
+        <Field
+          label="Qabul narxi, so'm"
+          value={price}
+          onChange={change(setPrice)}
+          keyboard="number-pad"
+          maxLength={12}
+          error={showErrors ? errors.price : null}
+        />
+        <Text style={ui.muted}>Narx yozmoqchi bo'lmasangiz, 0 qoldiring.</Text>
+        <Button
+          label={isSaved ? 'Saqlandi' : 'Profilni saqlash'}
+          disabled={isSaved}
+          onPress={save}
+        />
       </View>
       <View style={ui.card}>
         <Text style={ui.heading}>Demoni tozalash</Text>
         <Text style={ui.muted}>
-          Arizalar, qabullar, testlar, reklama va profil boshlang'ich holatga qaytadi.
+          Arizalar, qabullar, jadval, testlar, reklama va profil boshlang'ich holatga qaytadi.
         </Text>
         <ConfirmButton
           label="Boshlang'ich holatga qaytarish"

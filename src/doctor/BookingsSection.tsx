@@ -1,23 +1,65 @@
+import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { formatDay, type Booking } from '../booking';
-import { Page, ui } from '../ui';
+import { Button, Chips, ConfirmButton, Page, Tag, ui } from '../components/ui';
+import {
+  FORMAT_LABELS,
+  splitByTime,
+  STATUS_LABELS,
+  type Booking,
+  type BookingStatus,
+} from '../core/booking';
+import { formatNearDay } from '../core/schedule';
 
-export function BookingsSection({ bookings }: { bookings: Booking[] }) {
-  const sorted = [...bookings].sort((a, b) =>
-    `${a.day} ${a.time}`.localeCompare(`${b.day} ${b.time}`),
-  );
+type Props = {
+  bookings: Booking[];
+  now: Date;
+  onSetStatus: (bookingId: number, status: BookingStatus) => void;
+};
+
+export function BookingsSection({ bookings, now, onSetStatus }: Props) {
+  const [filterId, setFilterId] = useState('upcoming');
+  const { upcoming, past } = splitByTime(bookings, now);
+  const visible = filterId === 'past' ? past : upcoming;
+
   return (
     <Page>
       <Text style={ui.title}>Qabullar</Text>
-      {sorted.length === 0 && <Text style={ui.body}>Hali qabulga yozilganlar yo'q.</Text>}
-      {sorted.map((item) => (
+      <Chips
+        items={[
+          { id: 'upcoming', label: `Kelgusi: ${upcoming.length}` },
+          { id: 'past', label: `O'tgan: ${past.length}` },
+        ]}
+        selected={filterId}
+        onSelect={setFilterId}
+      />
+      {visible.length === 0 && (
+        <Text style={ui.body}>
+          {filterId === 'past' ? "O'tgan qabullar yo'q." : "Hali qabulga yozilganlar yo'q."}
+        </Text>
+      )}
+      {visible.map((item) => (
         <View key={item.id} style={ui.card}>
+          <View style={ui.row}>
+            <Tag label={STATUS_LABELS[item.status]} danger={item.status === 'declined'} />
+            <Tag label={FORMAT_LABELS[item.format]} />
+          </View>
           <Text style={ui.heading}>
-            {formatDay(item.day)}, soat {item.time}
+            {formatNearDay(item.day, now)}, soat {item.time}
           </Text>
           <Text style={ui.body}>
             {item.name}, {item.phone}
           </Text>
+          {item.note !== '' && <Text style={ui.muted}>Izoh: {item.note}</Text>}
+          {filterId === 'upcoming' && item.status !== 'confirmed' && (
+            <Button label="Tasdiqlash" onPress={() => onSetStatus(item.id, 'confirmed')} />
+          )}
+          {filterId === 'upcoming' && item.status !== 'declined' && (
+            <ConfirmButton
+              label="Rad etish"
+              confirmLabel="Ha, qabulni rad etish"
+              onConfirm={() => onSetStatus(item.id, 'declined')}
+            />
+          )}
         </View>
       ))}
     </Page>

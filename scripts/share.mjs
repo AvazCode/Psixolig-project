@@ -26,7 +26,11 @@ const TYPES = {
 function readKey() {
   const envFile = join(ROOT, '.env.local');
   if (!existsSync(envFile)) return '';
-  return readFileSync(envFile, 'utf8').match(/^EXPO_PUBLIC_GROQ_API_KEY=(.*)$/m)?.[1].trim() ?? '';
+  return (
+    readFileSync(envFile, 'utf8')
+      .match(/^EXPO_PUBLIC_GROQ_API_KEY=(.*)$/m)?.[1]
+      .trim() ?? ''
+  );
 }
 
 const key = readKey();

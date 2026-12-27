@@ -1,71 +1,64 @@
-# Psixolig-project
+# Ruhiy salomatlik (demo)
 
-Ruhiy salomatlik skriningi: **demo** ilova (Expo, React Native, TypeScript). Veb-saytda ham, telefonda ham ishlaydi.
+Ruhiy salomatlik skriningi va mutaxassis qabuliga yozilish uchun **ko'rgazma** ilova. Expo, React Native va TypeScript'da yozilgan, brauzerda ham, telefonda ham ishlaydi.
 
-> Bu tibbiy mahsulot emas. Savollar va ball chegaralari tasdiqlanmagan, mutaxassislar va reytinglar o'ylab topilgan. Tashxisni faqat litsenziyali psixiatr qo'yadi.
+> Bu tibbiy mahsulot emas. Savollar va ball chegaralari tasdiqlanmagan, mutaxassislar, reytinglar va narxlar o'ylab topilgan. Tashxisni faqat litsenziyali psixiatr qo'yadi. Xavf tug'ilsa, 103 ga qo'ng'iroq qiling.
 
-## Imkoniyatlar
+![Bosh sahifa](docs/images/bosh-sahifa.png)
 
-- 4 ta test: kayfiyat, xavotir, stress, farzandim uchun
-- AI savol tuzadi va maslahat beradi (ixtiyoriy). AI'siz tayyor savollar ishlaydi
-- Javoblarni psixiatr paneliga yuborish, tashxis bemorga ko'rinmaydi
-- Mutaxassislar, reyting va qabulga yozilish
-- Kayfiyat kundaligi, kunlik vazifalar, mashqlar, kichik o'yin, maqolalar va savol-javob
-- Psixiatr paneli: statistika, arizalar, qabullar, test bo'limlari va savollar muharriri, reklama, profil
-- Barcha formalarda kiritish tekshiruvi va xato xabarlari
+| Qabulga yozilish                | Shifokor jadvali                            | Kundalik                              |
+| ------------------------------- | ------------------------------------------- | ------------------------------------- |
+| ![Qabul](docs/images/qabul.png) | ![Ish jadvali](docs/images/ish-jadvali.png) | ![Kundalik](docs/images/kundalik.png) |
 
-Arizalar va qabullar faqat shu qurilmada saqlanadi, haqiqiy shifokorga bormaydi.
+## Tez boshlash
 
-## Ishga tushirish
+[Node.js](https://nodejs.org) 22.18 yoki undan yangi versiyasi kerak.
 
 ```
+git clone https://github.com/AvazCode/Psixolig-project.git
+cd Psixolig-project
 npm install
 npm run web
 ```
 
-Telefonda: `npx expo start`, keyin QR kodni Expo Go bilan skanerlang.
+Sayt http://localhost:8081 manzilida ochiladi. AI kalitisiz ham ishlaydi.
 
-## AI'ni yoqish
+## Qo'llanmalar
 
-`.env.example` faylidan nusxa olib, `.env.local` deb nomlang va Groq kalitini yozing, so'ng serverni qayta ishga tushiring. Kalit bo'lmasa, ilova AI'siz ishlaydi.
+- [Foydalanish va ko'rsatish](docs/FOYDALANISH.md): bemor va psixiatr nimalar qila oladi, demoni qanday ko'rsatish kerak
+- [Telefonda ochish](docs/TELEFON.md): Expo Go bilan ishga tushirish va muammolar yechimi
+- [Dasturchi uchun](docs/DASTURCHI.md): kod tuzilishi, tekshiruvlar, matn va savollarni o'zgartirish
+- [Maxfiy kalitlar](docs/XAVFSIZLIK.md): AI kalitini ulash va uni himoyalash
 
-`EXPO_PUBLIC_` bilan boshlanadigan kalit tayyor sayt kodida ko'rinadi. Shuning uchun kalitli versiyani internetga joylamang: haqiqiy ilovada AI o'z serveringiz orqali chaqirilishi kerak.
+## Imkoniyatlar
 
-## Vaqtincha havola bilan ulashish
+**Bemor**
 
-Kompyuteringizdagi saytni boshqa odamga ko'rsatish uchun ikkita terminal oching:
+- 4 ta test, natija izohi va javoblar diagrammasi
+- AI tuzgan savollar va maslahat (ixtiyoriy)
+- Mutaxassislarni qidirish, saralash, saqlab qo'yish va bugun bo'shlarini topish
+- Ikki haftalik kalendarda bo'sh vaqtni tanlash, qabulni ko'chirish yoki bekor qilish
+- Kayfiyat kundaligi, kunlik vazifalar, yutuqlar, nafas mashqi, 5-4-3-2-1 mashqi, o'yin va maqolalar
 
-```
-npm run share
-cloudflared tunnel --url http://localhost:3000
-```
+**Psixiatr**
 
-Ikkinchi terminalda chiqqan `https://....trycloudflare.com` havolasini yuboring. Kalit sayt kodiga tushmaydi, AI so'rovlari kompyuteringiz orqali o'tadi. Havola terminallar ochiq turgandagina ishlaydi va har safar yangi bo'ladi.
+- Arizalarni ko'rib chiqish. Tashxis bemorga ko'rinmaydi
+- Ish kunlari va soatlarini belgilash, alohida vaqt yoki kunni yopish
+- Qabullarni tasdiqlash yoki rad etish
+- Test bo'limlari va savollar muharriri, reklama, statistika, profil
 
-## Tuzilishi
+## Buyruqlar
 
-| Fayl | Vazifasi |
-|---|---|
-| `App.tsx` | Ekranlar va umumiy holat |
-| `src/content.ts` | Savollar, chegaralar, mutaxassislar, reklama |
-| `src/logic.ts` | Ball va tavsiya |
-| `src/validation.ts` | Kiritilgan ma'lumotlarni tekshirish |
-| `src/storage.ts` | Qurilmada saqlash |
-| `src/booking.ts` | Qabul kunlari va vaqtlari |
-| `src/ai.ts` | Groq AI so'rovlari |
-| `src/TestFlow.tsx`, `src/SendForm.tsx`, `src/AiCard.tsx` | Test, natija va yuborish |
-| `src/PatientScreens.tsx`, `src/BookingScreen.tsx`, `src/MyRequestsScreen.tsx` | Bemor ekranlari |
-| `src/DoctorPanel.tsx`, `src/doctor/` | Psixiatr paneli va uning bo'limlari |
-| `src/WellnessScreen.tsx`, `src/MoodDiary.tsx`, `src/DailyTasks.tsx`, `src/BreathingExercise.tsx`, `src/GroundingExercise.tsx`, `src/BubbleGame.tsx` | «Foydali» bo'limi |
-| `src/articles.ts` | Maqolalar va savol-javob matnlari |
-| `src/back.ts` | Brauzer va Android «orqaga» tugmasi |
-| `src/ads.ts`, `src/AdCard.tsx` | Reklama |
-| `scripts/share.mjs` | Ulashish uchun lokal server |
-| `src/ErrorBoundary.tsx` | Kutilmagan xato ekrani |
+| Buyruq           | Vazifasi                                                                |
+| ---------------- | ----------------------------------------------------------------------- |
+| `npm run web`    | Brauzerda ochish                                                        |
+| `npm run phone`  | Telefonda, Expo Go bilan ochish                                         |
+| `npm run share`  | Havola orqali ulashish uchun kalitsiz saytni yig'ish va ishga tushirish |
+| `npm run check`  | Turlar, lint, testlar va maxfiy kalitlarni tekshirish                   |
+| `npm run format` | Kodni bir xil ko'rinishga keltirish                                     |
 
-## Haqiqiy mahsulotdan oldin almashtirish kerak
+## Cheklovlar
 
-- Savollar va chegaralar: tasdiqlangan testlarga
-- Tez yordam raqami (103) va inqiroz matni: tekshirilsin
-- `FEATURED_DOCTOR` va `SPECIALISTS`: haqiqiy ma'lumotlarga
-- Qurilmadagi saqlash: himoyalangan serverga va shifokor uchun kirish tizimiga
+- Server yo'q. Arizalar va qabullar faqat shu qurilmada, shifrlanmagan holda saqlanadi va boshqa qurilmada ko'rinmaydi.
+- Psixiatr paneliga kirish ochiq, parol yo'q.
+- Haqiqiy mahsulotdan oldin nimalarni almashtirish kerakligi [dasturchi qo'llanmasida](docs/DASTURCHI.md#haqiqiy-mahsulotdan-oldin) yozilgan.

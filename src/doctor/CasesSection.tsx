@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { ANSWER_OPTIONS, DOCTOR_DECISIONS } from '../content';
-import { getScore, sortCases, type PatientCase, type Review } from '../logic';
-import { Button, Chips, Field, FormError, Option, Page, Tag, ui } from '../ui';
-import { LIMITS, validateDoctorMessage } from '../validation';
+import { ANSWER_OPTIONS, DOCTOR_DECISIONS } from '../core/content';
+import { getScore, sortCases, type PatientCase, type Review } from '../core/logic';
+import { Button, Chips, Field, FormError, Option, Page, Tag, ui } from '../components/ui';
+import { LIMITS, validateDoctorMessage } from '../core/validation';
 
 type Props = {
   cases: PatientCase[];

@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { generateQuestions, getAiErrorMessage, isAiConfigured } from '../ai';
+import { generateQuestions, getAiErrorMessage, isAiConfigured } from '../core/ai';
 import {
   ADULT_CRISIS_QUESTION,
   ANSWER_OPTIONS,
   CHILD_CRISIS_QUESTION,
   type Question,
   type Test,
-} from '../content';
-import { Button, Chips, Field, FormError, Page, ui } from '../ui';
-import { cleanSpaces, LIMITS, validateQuestion, validateText } from '../validation';
+} from '../core/content';
+import { Button, Chips, Field, FormError, Page, ui } from '../components/ui';
+import { cleanSpaces, LIMITS, validateQuestion, validateText } from '../core/validation';
 
 type Props = {
   test: Test | null; // null when a new section is being created

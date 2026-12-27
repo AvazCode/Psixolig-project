@@ -1,9 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { formatMoney, getMonthlyIncome, type Ad } from '../ads';
-import type { Booking } from '../booking';
-import { RECOMMENDATION_LEVELS } from '../content';
-import { getRecommendation, type PatientCase } from '../logic';
-import { COLORS, Page, ui, useIsWide } from '../ui';
+import { getMonthlyIncome, type Ad } from '../core/ads';
+import type { Booking } from '../core/booking';
+import { RECOMMENDATION_LEVELS } from '../core/content';
+import { formatMoney } from '../core/money';
+import { getRecommendation, type PatientCase } from '../core/logic';
+import { COLORS, Page, ui, useIsWide } from '../components/ui';
 
 type Props = { cases: PatientCase[]; bookings: Booking[]; ads: Ad[] };
 

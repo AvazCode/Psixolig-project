@@ -1,16 +1,10 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import {
-  formatMoney,
-  getMonthlyIncome,
-  PLACEMENTS,
-  type Ad,
-  type AdDraft,
-  type AdPlacement,
-} from '../ads';
-import { AdCard } from '../AdCard';
-import { SPECIALIST_FILTERS } from '../content';
-import { Button, Chips, ConfirmButton, Field, FormError, Page, Tag, ui } from '../ui';
+import { getMonthlyIncome, PLACEMENTS, type Ad, type AdDraft, type AdPlacement } from '../core/ads';
+import { AdCard } from '../components/AdCard';
+import { formatMoney } from '../core/money';
+import { SPECIALTIES } from '../core/specialists';
+import { Button, Chips, ConfirmButton, Field, FormError, Page, Tag, ui } from '../components/ui';
 import {
   cleanSpaces,
   formatPhone,
@@ -20,7 +14,7 @@ import {
   validateName,
   validatePhone,
   validateText,
-} from '../validation';
+} from '../core/validation';
 
 type Props = {
   ads: Ad[];
@@ -29,7 +23,7 @@ type Props = {
   onDelete: (adId: number) => void;
 };
 
-const SPECIALTIES = SPECIALIST_FILTERS.slice(1).map((item) => ({ id: item, label: item }));
+const SPECIALTY_ITEMS = SPECIALTIES.map((item) => ({ id: item, label: item }));
 
 export function AdsSection({ ads, onSave, onToggle, onDelete }: Props) {
   const [editing, setEditing] = useState<Ad | 'new' | null>(null);
@@ -141,7 +135,7 @@ function AdEditor({ ad, onBack, onSave }: AdEditorProps) {
           error={visible?.advertiser}
         />
         <Text style={ui.muted}>Mutaxassislik</Text>
-        <Chips items={SPECIALTIES} selected={specialty} onSelect={setSpecialty} />
+        <Chips items={SPECIALTY_ITEMS} selected={specialty} onSelect={setSpecialty} />
         <FormError message={visible?.specialty ?? null} />
         <Field
           label="Shahar"

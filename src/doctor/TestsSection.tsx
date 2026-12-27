@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import type { Test } from '../content';
-import { Button, ConfirmButton, Grid, Page, Tag, ui } from '../ui';
+import type { Test } from '../core/content';
+import { Button, ConfirmButton, Grid, Page, Tag, ui } from '../components/ui';
 import { TestEditor } from './TestEditor';
 
 type Props = {
