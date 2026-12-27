@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Children, useState, type ReactNode } from 'react';
 import {
   Platform,
   Pressable,
@@ -7,17 +7,21 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
+  type KeyboardTypeOptions,
 } from 'react-native';
 import { CRISIS_MESSAGE } from './content';
 
 export const COLORS = {
-  background: '#F4F7F5',
+  background: '#F6F8F7',
   card: '#FFFFFF',
   text: '#1D2B24',
   muted: '#5B6B63',
   border: '#DCE5E0',
-  primary: '#237A4B',
+  primary: '#1F6F4A',
+  primaryDark: '#143D2C',
+  onDark: '#D3E4DB',
   primaryLight: '#E6F4EC',
   danger: '#C62828',
   dangerLight: '#FDECEC',
@@ -28,11 +32,18 @@ export const COLORS = {
 export const TOP_INSET = Platform.OS === 'ios' ? 56 : (StatusBar.currentHeight ?? 0) + 12;
 export const BOTTOM_INSET = Platform.select({ ios: 28, android: 48, default: 10 });
 
-export function Page({ children }: { children: ReactNode }) {
+export const PAGE_WIDTH = 1080;
+const WIDE_BREAKPOINT = 860;
+
+export function useIsWide(): boolean {
+  return useWindowDimensions().width >= WIDE_BREAKPOINT;
+}
+
+export function Page({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   return (
     <ScrollView
       style={ui.flex}
-      contentContainerStyle={ui.page}
+      contentContainerStyle={[ui.page, wide && ui.pageWide]}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
     >
@@ -41,11 +52,23 @@ export function Page({ children }: { children: ReactNode }) {
   );
 }
 
+// Two columns on wide screens, one on phones.
+export function Grid({ children }: { children: ReactNode }) {
+  const isWide = useIsWide();
+  return (
+    <View style={ui.grid}>
+      {Children.map(children, (child) => (
+        <View style={isWide ? ui.gridHalf : ui.gridFull}>{child}</View>
+      ))}
+    </View>
+  );
+}
+
 type ButtonProps = {
   label: string;
   onPress: () => void;
   disabled?: boolean;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'outline' | 'secondary' | 'danger';
 };
 
 export function Button({ label, onPress, disabled = false, variant = 'primary' }: ButtonProps) {
@@ -59,11 +82,13 @@ export function Button({ label, onPress, disabled = false, variant = 'primary' }
       style={({ pressed }) => [
         ui.button,
         isPrimary && ui.buttonPrimary,
+        variant === 'outline' && ui.buttonOutline,
+        variant === 'danger' && ui.buttonDanger,
         disabled && ui.disabled,
         pressed && ui.pressed,
       ]}
     >
-      <Text style={[ui.buttonText, isPrimary && ui.buttonTextPrimary]}>{label}</Text>
+      <Text style={[ui.buttonText, (isPrimary || variant === 'danger') && ui.buttonTextPrimary]}>{label}</Text>
     </Pressable>
   );
 }
@@ -93,11 +118,15 @@ type FieldProps = {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  error?: string | null;
   multiline?: boolean;
-  numeric?: boolean;
+  keyboard?: KeyboardTypeOptions;
+  placeholder?: string;
+  maxLength?: number;
 };
 
-export function Field({ label, value, onChange, multiline = false, numeric = false }: FieldProps) {
+export function Field(props: FieldProps) {
+  const { label, value, onChange, error = null, multiline = false } = props;
   return (
     <View style={ui.field}>
       <Text style={ui.muted}>{label}</Text>
@@ -106,9 +135,73 @@ export function Field({ label, value, onChange, multiline = false, numeric = fal
         value={value}
         onChangeText={onChange}
         multiline={multiline}
-        keyboardType={numeric ? 'number-pad' : 'default'}
-        style={[ui.input, multiline && ui.inputMultiline]}
+        keyboardType={props.keyboard ?? 'default'}
+        placeholder={props.placeholder}
+        placeholderTextColor={COLORS.muted}
+        maxLength={props.maxLength}
+        style={[ui.input, multiline && ui.inputMultiline, error !== null && ui.inputInvalid]}
       />
+      <FormError message={error} />
+    </View>
+  );
+}
+
+export function FormError({ message }: { message: string | null }) {
+  if (message === null) return null;
+  return (
+    <Text accessibilityRole="alert" style={ui.error}>
+      {message}
+    </Text>
+  );
+}
+
+type ChipsProps = {
+  items: { id: string; label: string; disabled?: boolean }[];
+  selected: string;
+  onSelect: (id: string) => void;
+};
+
+export function Chips({ items, selected, onSelect }: ChipsProps) {
+  return (
+    <View style={ui.row}>
+      {items.map((item) => {
+        const isSelected = item.id === selected;
+        return (
+          <Pressable
+            key={item.id}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isSelected, disabled: item.disabled }}
+            disabled={item.disabled}
+            onPress={() => onSelect(item.id)}
+            style={[ui.chip, isSelected && ui.optionSelected, item.disabled && ui.disabled]}
+          >
+            <Text style={[ui.muted, isSelected && ui.optionTextSelected]}>{item.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+type ConfirmButtonProps = { label: string; confirmLabel: string; onConfirm: () => void };
+
+// Asks inline before a destructive action, because system alerts do not work on the web.
+export function ConfirmButton({ label, confirmLabel, onConfirm }: ConfirmButtonProps) {
+  const [isAsking, setIsAsking] = useState(false);
+  if (!isAsking) {
+    return <Button label={label} variant="secondary" onPress={() => setIsAsking(true)} />;
+  }
+  return (
+    <View style={ui.field}>
+      <Button
+        label={confirmLabel}
+        variant="danger"
+        onPress={() => {
+          setIsAsking(false);
+          onConfirm();
+        }}
+      />
+      <Button label="Yo'q, qolsin" variant="secondary" onPress={() => setIsAsking(false)} />
     </View>
   );
 }
@@ -134,12 +227,21 @@ export const ui = StyleSheet.create({
   shrink: { flexShrink: 1 },
   page: {
     width: '100%',
-    maxWidth: 560,
+    maxWidth: 640,
     alignSelf: 'center',
     gap: 16,
     padding: 20,
     paddingBottom: 56,
   },
+  pageWide: { maxWidth: PAGE_WIDTH },
+  grow: { flexGrow: 1 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 16 },
+  gridHalf: { width: '49.2%' },
+  gridFull: { width: '100%' },
+  listItem: { flexDirection: 'row', gap: 12 },
+  listNumber: { width: 18, fontSize: 16, lineHeight: 24, fontWeight: '700', color: COLORS.primary },
+  eyebrow: { fontSize: 13, fontWeight: '700', letterSpacing: 0.6, color: COLORS.primary },
+  error: { fontSize: 15, lineHeight: 22, color: COLORS.danger },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   title: { fontSize: 26, fontWeight: '700', color: COLORS.text },
   heading: { fontSize: 19, lineHeight: 27, fontWeight: '600', color: COLORS.text },
@@ -148,14 +250,16 @@ export const ui = StyleSheet.create({
   card: {
     gap: 12,
     padding: 20,
-    borderRadius: 20,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: COLORS.border,
     backgroundColor: COLORS.card,
   },
-  cardHighlight: { borderColor: COLORS.primary, backgroundColor: COLORS.primaryLight },
-  button: { alignItems: 'center', paddingVertical: 15, paddingHorizontal: 16, borderRadius: 16 },
+  cardHighlight: { borderColor: '#BFDCCB', backgroundColor: COLORS.primaryLight },
+  button: { alignItems: 'center', paddingVertical: 15, paddingHorizontal: 20, borderRadius: 12 },
   buttonPrimary: { backgroundColor: COLORS.primary },
+  buttonOutline: { borderWidth: 1, borderColor: COLORS.primary, backgroundColor: COLORS.card },
+  buttonDanger: { backgroundColor: COLORS.danger },
   buttonText: { fontSize: 16, fontWeight: '600', color: COLORS.primary, textAlign: 'center' },
   buttonTextPrimary: { color: COLORS.white },
   disabled: { opacity: 0.4 },
@@ -180,6 +284,15 @@ export const ui = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
     color: COLORS.text,
+    backgroundColor: COLORS.card,
+  },
+  inputInvalid: { borderColor: COLORS.danger },
+  chip: {
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     backgroundColor: COLORS.card,
   },
   inputMultiline: { minHeight: 84, textAlignVertical: 'top' },

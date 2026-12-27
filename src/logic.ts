@@ -12,7 +12,8 @@ export type PatientCase = {
   id: number;
   name: string;
   age: string;
-  testId: string;
+  phone: string; // empty when not given
+  test: Test; // kept in full, because AI-generated questions differ every time
   answers: number[]; // selected option index per question
   hasCrisis: boolean;
   isMine: boolean; // sent from this device, as opposed to a seeded example
@@ -21,12 +22,17 @@ export type PatientCase = {
 
 // Fictional cases so the psychiatrist panel is not empty at the start.
 export const EXAMPLE_CASES: PatientCase[] = [
-  { id: 1, name: 'Demo bemor 1', age: '34', testId: 'anxiety', answers: [2, 2, 1, 1, 1], hasCrisis: false, isMine: false },
-  { id: 2, name: 'Demo bemor 2', age: '27', testId: 'mood', answers: [3, 2, 3, 2, 2], hasCrisis: true, isMine: false },
+  { id: 1, name: 'Demo bemor 1', age: '34', phone: '', test: getTest('anxiety'), answers: [2, 2, 1, 1, 1], hasCrisis: false, isMine: false },
+  { id: 2, name: 'Demo bemor 2', age: '27', phone: '', test: getTest('mood'), answers: [3, 2, 3, 2, 2], hasCrisis: true, isMine: false },
 ];
 
-export function getTest(testId: string): Test {
+function getTest(testId: string): Test {
   return TESTS.find((test) => test.id === testId) ?? TESTS[0];
+}
+
+// Uses the highest existing id, so ids stay unique after records are deleted.
+export function getNextId(items: { id: number }[]): number {
+  return Math.max(0, ...items.map((item) => item.id)) + 1;
 }
 
 export function getScore(answers: number[]): number {
@@ -43,7 +49,7 @@ export function getRecommendation(score: number, hasCrisis: boolean) {
   );
 }
 
-// Rule-based stand-in for the future AI explanation.
+// Rule-based explanation: shown before the AI is asked, if it fails, and always in a crisis.
 export function explain(test: Test, answers: number[], hasCrisis: boolean): string {
   const topics = test.questions
     .filter((_, index) => ANSWER_OPTIONS[answers[index]].score >= NOTABLE_ANSWER_SCORE)

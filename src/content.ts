@@ -10,6 +10,13 @@ export const DISCLAIMER =
 export const CRISIS_MESSAGE =
   "Agar xavf tug'ilsa, darhol tez yordam (103) yoki yaqin insonlaringizga murojaat qiling.";
 
+export const HOW_IT_WORKS = [
+  'Mavzuni tanlaysiz va 6 ta savolga javob berasiz',
+  "Tavsiya va uning sababini ko'rasiz",
+  'Rozilik bersangiz, javoblar psixiatrga boradi',
+  "Psixiatr javobini shu yerda o'qiysiz",
+];
+
 export const ANSWER_OPTIONS = [
   { label: "Yo'q", score: 0 },
   { label: "Ba'zan", score: 1 },
@@ -20,15 +27,18 @@ export const ANSWER_OPTIONS = [
 // An answer with at least this score is listed as a reason for the recommendation.
 export const NOTABLE_ANSWER_SCORE = 2;
 
+// `topic` is the short name used when explaining the recommendation.
+export type Question = { text: string; topic: string };
+
 export type Test = {
   id: string;
-  icon: string;
   title: string;
   description: string;
-  // `topic` is the short name used when explaining the recommendation.
-  questions: { text: string; topic: string }[];
+  questions: Question[];
   // Asked last and never added to the score.
   crisisQuestion: string;
+  isAboutChild?: boolean;
+  isAiGenerated?: boolean;
 };
 
 const ADULT_CRISIS_QUESTION = "Sizda o'z joningizga qasd qilish fikrlari bormi?";
@@ -36,7 +46,6 @@ const ADULT_CRISIS_QUESTION = "Sizda o'z joningizga qasd qilish fikrlari bormi?"
 export const TESTS: Test[] = [
   {
     id: 'mood',
-    icon: '🌤️',
     title: 'Kayfiyat',
     description: 'Tushkunlik, qiziqish va kundalik faollik haqida',
     questions: [
@@ -50,7 +59,6 @@ export const TESTS: Test[] = [
   },
   {
     id: 'anxiety',
-    icon: '🍃',
     title: 'Xavotir',
     description: "Bezovtalik, qo'rquv va taranglik haqida",
     questions: [
@@ -64,7 +72,6 @@ export const TESTS: Test[] = [
   },
   {
     id: 'stress',
-    icon: '🔋',
     title: 'Stress va charchoq',
     description: 'Ish, dam olish va quvvat haqida',
     questions: [
@@ -78,8 +85,8 @@ export const TESTS: Test[] = [
   },
   {
     id: 'child',
-    icon: '🧸',
     title: 'Farzandim uchun',
+    isAboutChild: true,
     description: 'Ota-ona bolasi haqida javob beradi',
     questions: [
       { text: "Farzandingiz odatdagidan ko'proq xafa yoki injiqmi?", topic: "bolaning kayfiyati o'zgarishi" },
@@ -121,6 +128,7 @@ export const DOCTOR_DECISIONS = [
 
 // The app owner's own advert. Replace name and details with real ones.
 export const FEATURED_DOCTOR = {
+  id: 'featured',
   name: 'Dr. Ism Familiya',
   role: 'Psixiatr, psixoterapevt, bolalar psixiatri',
   details: 'Magistr, pediatr. Kattalar va bolalar qabuli.',

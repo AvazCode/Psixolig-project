@@ -1,16 +1,27 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { formatDay, type Booking } from './booking';
 import { ANSWER_OPTIONS, DOCTOR_DECISIONS } from './content';
-import { getScore, getTest, sortCases, type PatientCase, type Review } from './logic';
-import { Button, Field, Option, Page, Tag, ui } from './ui';
+import { getScore, sortCases, type PatientCase, type Review } from './logic';
+import { Button, Chips, Field, FormError, Option, Page, Tag, ui } from './ui';
+import { LIMITS, validateDoctorMessage } from './validation';
 
 type Props = {
   cases: PatientCase[];
+  bookings: Booking[]; // appointments with this doctor
   onReview: (caseId: number, review: Review) => void;
 };
 
-export function DoctorPanel({ cases, onReview }: Props) {
+const FILTERS: { id: string; label: string; matches: (item: PatientCase) => boolean }[] = [
+  { id: 'all', label: 'Barchasi', matches: () => true },
+  { id: 'urgent', label: 'Shoshilinch', matches: (item) => item.hasCrisis && !item.review },
+  { id: 'new', label: 'Yangi', matches: (item) => !item.review },
+  { id: 'done', label: "Ko'rib chiqilgan", matches: (item) => Boolean(item.review) },
+];
+
+export function DoctorPanel({ cases, bookings, onReview }: Props) {
   const [openId, setOpenId] = useState<number | null>(null);
+  const [filterId, setFilterId] = useState(FILTERS[0].id);
   const openCase = cases.find((item) => item.id === openId);
 
   if (openCase) {
@@ -26,13 +37,25 @@ export function DoctorPanel({ cases, onReview }: Props) {
     );
   }
 
+  const filter = FILTERS.find((item) => item.id === filterId) ?? FILTERS[0];
+  const visible = sortCases(cases.filter(filter.matches));
+
   return (
     <Page>
       <Text style={ui.title}>Psixiatr paneli</Text>
       <Text style={ui.muted}>
         Demo: kirish ochiq. Haqiqiy ilovada faqat litsenziyasi tekshirilgan psixiatr kiradi.
       </Text>
-      {sortCases(cases).map((item) => (
+      <Chips
+        items={FILTERS.map((item) => ({
+          id: item.id,
+          label: `${item.label}: ${cases.filter(item.matches).length}`,
+        }))}
+        selected={filterId}
+        onSelect={setFilterId}
+      />
+      {visible.length === 0 && <Text style={ui.body}>Bu bo'limda ariza yo'q.</Text>}
+      {visible.map((item) => (
         <Pressable
           key={item.id}
           accessibilityRole="button"
@@ -45,16 +68,28 @@ export function DoctorPanel({ cases, onReview }: Props) {
           </View>
           <Text style={ui.heading}>{describePatient(item)}</Text>
           <Text style={ui.muted}>
-            {getTest(item.testId).title}, ball: {getScore(item.answers)}
+            {item.test.title}, ball: {getScore(item.answers)}
           </Text>
         </Pressable>
+      ))}
+      <Text style={ui.title}>Qabullar</Text>
+      {bookings.length === 0 && <Text style={ui.body}>Hali qabulga yozilganlar yo'q.</Text>}
+      {bookings.map((item) => (
+        <View key={item.id} style={ui.card}>
+          <Text style={ui.heading}>
+            {formatDay(item.day)}, soat {item.time}
+          </Text>
+          <Text style={ui.body}>
+            {item.name}, {item.phone}
+          </Text>
+        </View>
       ))}
     </Page>
   );
 }
 
 function describePatient(item: PatientCase): string {
-  return item.age ? `${item.name}, ${item.age} yosh` : item.name;
+  return `${item.name}, ${item.age} yosh`;
 }
 
 type CaseDetailsProps = {
@@ -67,7 +102,19 @@ function CaseDetails({ item, onBack, onSave }: CaseDetailsProps) {
   const [diagnosis, setDiagnosis] = useState(item.review?.diagnosis ?? '');
   const [decision, setDecision] = useState(item.review?.decision ?? '');
   const [message, setMessage] = useState(item.review?.message ?? '');
-  const test = getTest(item.testId);
+  const [showErrors, setShowErrors] = useState(false);
+  const { test } = item;
+
+  const errors = {
+    decision: decision === '' ? 'Tavsiyani tanlang.' : null,
+    message: validateDoctorMessage(message),
+  };
+
+  const save = () => {
+    setShowErrors(true);
+    if (errors.decision || errors.message) return;
+    onSave({ diagnosis: diagnosis.trim(), decision, message: message.trim() });
+  };
 
   return (
     <Page>
@@ -77,10 +124,12 @@ function CaseDetails({ item, onBack, onSave }: CaseDetailsProps) {
           <Tag label="Shoshilinch: xavfsizlik savoliga «Ha»" danger />
         </View>
       )}
+      <Text style={ui.body}>Telefon: {item.phone || "ko'rsatilmagan"}</Text>
       <View style={ui.card}>
         <Text style={ui.heading}>
           {test.title}, ball: {getScore(item.answers)}
         </Text>
+        {test.isAiGenerated && <Text style={ui.muted}>Savollarni AI tuzgan.</Text>}
         {test.questions.map((question, index) => (
           <View key={question.text}>
             <Text style={ui.muted}>{question.text}</Text>
@@ -93,11 +142,12 @@ function CaseDetails({ item, onBack, onSave }: CaseDetailsProps) {
         </View>
       </View>
       <View style={ui.card}>
-        <Text style={ui.heading}>🔒 Faqat psixiatr uchun</Text>
+        <Text style={ui.heading}>Faqat psixiatr uchun</Text>
         <Field
           label="Tashxis (bemorga ko'rinmaydi)"
           value={diagnosis}
           onChange={setDiagnosis}
+          maxLength={LIMITS.diagnosisMax}
           multiline
         />
       </View>
@@ -111,13 +161,17 @@ function CaseDetails({ item, onBack, onSave }: CaseDetailsProps) {
             onPress={() => setDecision(option)}
           />
         ))}
-        <Field label="Bemorga xabar" value={message} onChange={setMessage} multiline />
+        {showErrors && <FormError message={errors.decision} />}
+        <Field
+          label="Bemorga xabar"
+          value={message}
+          onChange={setMessage}
+          maxLength={LIMITS.messageMax}
+          error={showErrors ? errors.message : null}
+          multiline
+        />
       </View>
-      <Button
-        label="Saqlash va javob yuborish"
-        disabled={decision === ''}
-        onPress={() => onSave({ diagnosis: diagnosis.trim(), decision, message: message.trim() })}
-      />
+      <Button label="Saqlash va javob yuborish" onPress={save} />
       <Button label="Orqaga" variant="secondary" onPress={onBack} />
     </Page>
   );
