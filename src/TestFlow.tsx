@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { generateQuestions, getAiErrorMessage, isAiConfigured, type Advice } from './ai';
 import { AiCard } from './AiCard';
+import { AnswerOverview } from './AnswerOverview';
 import { ANSWER_OPTIONS, DISCLAIMER, type Test } from './content';
 import { getRecommendation } from './logic';
 import { SendForm, type Contact } from './SendForm';
@@ -173,6 +174,7 @@ export function TestFlow({ baseTest, onExit, onSubmit }: Props) {
           advice={advice}
           onAdvice={setAdvice}
         />
+        {!hasCrisis && <AnswerOverview test={test} answers={answers} />}
         {crisisCard}
         <Text style={ui.muted}>{DISCLAIMER}</Text>
         <Button label="Qayta boshlash" variant="outline" onPress={() => setStage('intro')} />

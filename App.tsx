@@ -16,7 +16,7 @@ import { MyRequestsScreen } from './src/MyRequestsScreen';
 import { HomeScreen, SpecialistsScreen } from './src/PatientScreens';
 import { INITIAL_DATA, loadData, saveData, type SavedData } from './src/storage';
 import { TestFlow, type Submission } from './src/TestFlow';
-import { WellnessScreen } from './src/WellnessScreen';
+import { WellnessScreen, type WellnessSection } from './src/WellnessScreen';
 import { BOTTOM_INSET, COLORS, PAGE_WIDTH, TOP_INSET, ui, useIsWide } from './src/ui';
 
 type Role = 'patient' | 'doctor';
@@ -48,6 +48,7 @@ function Main() {
   const [tab, setTab] = useState<Tab>('home');
   // Changes on every menu press, so pressing the open tab also leaves its inner page.
   const [visit, setVisit] = useState(0);
+  const [wellnessSection, setWellnessSection] = useState<WellnessSection>('diary');
   const [activeTest, setActiveTest] = useState<Test | null>(null);
   const [bookingDoctor, setBookingDoctor] = useState<Bookable | null>(null);
   const [data, setData] = useState<SavedData | null>(null); // null until loaded
@@ -74,6 +75,7 @@ function Main() {
   const openTab = (next: Tab) => {
     setActiveTest(null);
     setBookingDoctor(null);
+    setWellnessSection('diary');
     setTab(next);
     setVisit((current) => current + 1);
   };
@@ -126,6 +128,7 @@ function Main() {
       cases: current.cases.filter((item) => !item.isMine),
       bookings: [],
       moods: {},
+      doneTasks: {},
     }));
   };
 
@@ -193,7 +196,12 @@ function Main() {
       return (
         <WellnessScreen
           key={visit}
+          initialSection={wellnessSection}
           moods={data.moods}
+          doneTasks={data.doneTasks}
+          onChangeTasks={(day, taskIds) =>
+            update((current) => ({ doneTasks: { ...current.doneTasks, [day]: taskIds } }))
+          }
           onSelectMood={(day, value) =>
             update((current) => ({ moods: { ...current.moods, [day]: value } }))
           }
@@ -217,7 +225,10 @@ function Main() {
         {...adProps}
         tests={data.tests}
         onStart={setActiveTest}
-        onOpenWellness={() => openTab('wellness')}
+        onOpenWellness={(section) => {
+          openTab('wellness');
+          setWellnessSection(section);
+        }}
       />
     );
   };

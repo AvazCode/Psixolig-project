@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { EXAMPLE_ADS, PLACEMENTS, type Ad } from './ads';
 import type { Booking } from './booking';
 import { ANSWER_OPTIONS, FEATURED_DOCTOR, TESTS, type Profile, type Test } from './content';
+import type { DoneTasks } from './DailyTasks';
 import { EXAMPLE_CASES, type PatientCase } from './logic';
 import { MOOD_LEVELS, type Moods } from './MoodDiary';
 
@@ -15,6 +16,7 @@ export type SavedData = {
   ads: Ad[];
   profile: Profile;
   moods: Moods;
+  doneTasks: DoneTasks;
 };
 
 export const INITIAL_DATA: SavedData = {
@@ -24,6 +26,7 @@ export const INITIAL_DATA: SavedData = {
   ads: EXAMPLE_ADS,
   profile: FEATURED_DOCTOR,
   moods: {},
+  doneTasks: {},
 };
 
 type UnknownRecord = Record<string, unknown>;
@@ -86,13 +89,26 @@ function isBooking(value: unknown): value is Booking {
   );
 }
 
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+function readDoneTasks(value: unknown): DoneTasks {
+  if (!isRecord(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, string[]] =>
+        DAY_KEY.test(entry[0]) &&
+        Array.isArray(entry[1]) &&
+        entry[1].every((id) => typeof id === 'string'),
+    ),
+  );
+}
+
 function readMoods(value: unknown): Moods {
   if (!isRecord(value)) return {};
   return Object.fromEntries(
     Object.entries(value).filter(
       (entry): entry is [string, number] =>
-        /^\d{4}-\d{2}-\d{2}$/.test(entry[0]) &&
-        MOOD_LEVELS.some((level) => level.value === entry[1]),
+        DAY_KEY.test(entry[0]) && MOOD_LEVELS.some((level) => level.value === entry[1]),
     ),
   );
 }
@@ -117,6 +133,7 @@ export async function loadData(): Promise<{ data: SavedData; hasProblem: boolean
       ads: savedAds.filter(isAd),
       profile: isProfile(saved.profile) ? saved.profile : INITIAL_DATA.profile,
       moods: readMoods(saved.moods),
+      doneTasks: readDoneTasks(saved.doneTasks),
     };
     const hasProblem =
       data.cases.length !== saved.cases.length ||

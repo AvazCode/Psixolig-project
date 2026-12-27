@@ -15,6 +15,7 @@ import {
   type Profile,
   type Test,
 } from './content';
+import type { WellnessSection } from './WellnessScreen';
 import { Button, Chips, COLORS, Grid, Page, Tag, ui, useIsWide } from './ui';
 
 type BookProps = { onBook: (doctor: Bookable) => void };
@@ -57,13 +58,25 @@ function Adverts({ profile, ads, onBook, onAdView, onAdClick }: AdProps) {
 type HomeProps = AdProps & {
   tests: Test[];
   onStart: (test: Test) => void;
-  onOpenWellness: () => void;
+  onOpenWellness: (section: WellnessSection) => void;
 };
 
-const WELLNESS_LINKS = [
-  { title: 'Kayfiyat kundaligi', text: "Har kuni belgilang va haftalik o'zgarishni ko'ring" },
-  { title: 'Nafas mashqi', text: '1 daqiqada tinchlanish uchun yengil mashq' },
-  { title: 'Foydali maqolalar', text: 'Uyqu, stress, bolalar va shifokor qabuli haqida' },
+const WELLNESS_LINKS: { section: WellnessSection; title: string; text: string }[] = [
+  {
+    section: 'diary',
+    title: 'Kundalik va vazifalar',
+    text: "Kayfiyatni belgilang, kichik vazifalarni bajaring va ketma-ket kunlarni to'plang",
+  },
+  {
+    section: 'exercises',
+    title: "Mashqlar va o'yin",
+    text: 'Nafas mashqi, 5-4-3-2-1 va pufakchalar',
+  },
+  {
+    section: 'articles',
+    title: 'Foydali maqolalar',
+    text: 'Uyqu, stress, bolalar va shifokor qabuli haqida',
+  },
 ];
 
 export function HomeScreen({ tests, onStart, onOpenWellness, ...adProps }: HomeProps) {
@@ -126,7 +139,7 @@ export function HomeScreen({ tests, onStart, onOpenWellness, ...adProps }: HomeP
           <Pressable
             key={item.title}
             accessibilityRole="button"
-            onPress={onOpenWellness}
+            onPress={() => onOpenWellness(item.section)}
             style={({ pressed }) => [
               ui.card,
               ui.cardHighlight,
