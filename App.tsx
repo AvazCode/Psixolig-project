@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Ad } from './src/ads';
+import { BACK_LEVEL, useBack } from './src/back';
 import type { Bookable, Booking } from './src/booking';
 import { BookingScreen } from './src/BookingScreen';
 import { APP_TITLE, type Test } from './src/content';
@@ -15,10 +16,11 @@ import { MyRequestsScreen } from './src/MyRequestsScreen';
 import { HomeScreen, SpecialistsScreen } from './src/PatientScreens';
 import { INITIAL_DATA, loadData, saveData, type SavedData } from './src/storage';
 import { TestFlow, type Submission } from './src/TestFlow';
-import { BOTTOM_INSET, COLORS, PAGE_WIDTH, TOP_INSET, useIsWide } from './src/ui';
+import { WellnessScreen } from './src/WellnessScreen';
+import { BOTTOM_INSET, COLORS, PAGE_WIDTH, TOP_INSET, ui, useIsWide } from './src/ui';
 
 type Role = 'patient' | 'doctor';
-type Tab = 'home' | 'specialists' | 'requests';
+type Tab = 'home' | 'wellness' | 'specialists' | 'requests';
 
 const ROLES: { id: Role; label: string }[] = [
   { id: 'patient', label: 'Bemor' },
@@ -27,6 +29,7 @@ const ROLES: { id: Role; label: string }[] = [
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'home', label: 'Testlar' },
+  { id: 'wellness', label: 'Foydali' },
   { id: 'specialists', label: 'Mutaxassislar' },
   { id: 'requests', label: 'Arizalarim' },
 ];
@@ -43,6 +46,8 @@ function Main() {
   const isWide = useIsWide();
   const [role, setRole] = useState<Role>('patient');
   const [tab, setTab] = useState<Tab>('home');
+  // Changes on every menu press, so pressing the open tab also leaves its inner page.
+  const [visit, setVisit] = useState(0);
   const [activeTest, setActiveTest] = useState<Test | null>(null);
   const [bookingDoctor, setBookingDoctor] = useState<Bookable | null>(null);
   const [data, setData] = useState<SavedData | null>(null); // null until loaded
@@ -62,6 +67,22 @@ function Main() {
     });
   }, [data]);
 
+  // Fallback for screens without a back button of their own: return to the home page.
+  const isHome = role === 'patient' && tab === 'home' && !activeTest && !bookingDoctor;
+  useBack(isHome ? null : () => openHome(), BACK_LEVEL.app);
+
+  const openTab = (next: Tab) => {
+    setActiveTest(null);
+    setBookingDoctor(null);
+    setTab(next);
+    setVisit((current) => current + 1);
+  };
+
+  const openHome = () => {
+    setRole('patient');
+    openTab('home');
+  };
+
   if (!data) {
     return (
       <View style={[styles.root, styles.loading]}>
@@ -79,12 +100,6 @@ function Main() {
     update(({ ads }) => ({
       ads: ads.map((ad) => (ad.id === adId ? { ...ad, ...change(ad) } : ad)),
     }));
-  };
-
-  const openTab = (next: Tab) => {
-    setActiveTest(null);
-    setBookingDoctor(null);
-    setTab(next);
   };
 
   const submitCase = (submission: Submission) => {
@@ -107,7 +122,11 @@ function Main() {
 
   // Removes only what this patient entered; the psychiatrist's tests and adverts stay.
   const deletePatientData = () => {
-    update((current) => ({ cases: current.cases.filter((item) => !item.isMine), bookings: [] }));
+    update((current) => ({
+      cases: current.cases.filter((item) => !item.isMine),
+      bookings: [],
+      moods: {},
+    }));
   };
 
   const doctorActions: DoctorActions = {
@@ -169,7 +188,19 @@ function Main() {
         />
       );
     }
-    if (tab === 'specialists') return <SpecialistsScreen {...adProps} />;
+    if (tab === 'specialists') return <SpecialistsScreen key={visit} {...adProps} />;
+    if (tab === 'wellness') {
+      return (
+        <WellnessScreen
+          key={visit}
+          moods={data.moods}
+          onSelectMood={(day, value) =>
+            update((current) => ({ moods: { ...current.moods, [day]: value } }))
+          }
+          onTakeTest={() => openTab('home')}
+        />
+      );
+    }
     if (tab === 'requests') {
       return (
         <MyRequestsScreen
@@ -180,7 +211,15 @@ function Main() {
         />
       );
     }
-    return <HomeScreen {...adProps} tests={data.tests} onStart={setActiveTest} />;
+    return (
+      <HomeScreen
+        key={visit}
+        {...adProps}
+        tests={data.tests}
+        onStart={setActiveTest}
+        onOpenWellness={() => openTab('wellness')}
+      />
+    );
   };
 
   const tabButtons = TABS.map((item) => {
@@ -189,7 +228,7 @@ function Main() {
       <Pressable
         key={item.id}
         accessibilityRole="tab"
-        accessibilityState={{ selected: isActive }}
+        aria-selected={isActive}
         onPress={() => openTab(item.id)}
         style={[isWide ? styles.navItem : styles.tab, isActive && styles.tabActive]}
       >
@@ -203,16 +242,23 @@ function Main() {
       <StatusBar style="dark" />
       <View style={styles.header}>
         <View style={styles.headerInner}>
-          <Text style={styles.brand}>
-            {APP_TITLE} <Text style={styles.brandDemo}>DEMO</Text>
-          </Text>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel="Bosh sahifa"
+            onPress={openHome}
+            style={ui.shrink}
+          >
+            <Text style={styles.brand}>
+              {APP_TITLE} <Text style={styles.brandDemo}>DEMO</Text>
+            </Text>
+          </Pressable>
           {isWide && role === 'patient' && <View style={styles.nav}>{tabButtons}</View>}
           <View style={styles.roles}>
             {ROLES.map((item) => (
               <Pressable
                 key={item.id}
                 accessibilityRole="button"
-                accessibilityState={{ selected: role === item.id }}
+                aria-selected={role === item.id}
                 onPress={() => setRole(item.id)}
                 style={[styles.role, role === item.id && styles.roleActive]}
               >
@@ -239,9 +285,7 @@ function Main() {
         <DoctorPanel data={data} actions={doctorActions} />
       )}
 
-      {!isWide && role === 'patient' && !activeTest && !bookingDoctor && (
-        <View style={styles.tabs}>{tabButtons}</View>
-      )}
+      {!isWide && role === 'patient' && <View style={styles.tabs}>{tabButtons}</View>}
     </View>
   );
 }
@@ -268,7 +312,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: 20,
   },
-  brand: { flexShrink: 1, fontSize: 17, fontWeight: '700', color: COLORS.text },
+  brand: { fontSize: 17, fontWeight: '700', color: COLORS.text },
   brandDemo: { fontSize: 12, fontWeight: '700', color: COLORS.primary },
   nav: { flexDirection: 'row', gap: 4 },
   navItem: { paddingVertical: 9, paddingHorizontal: 14, borderRadius: 10 },
@@ -289,6 +333,6 @@ const styles = StyleSheet.create({
   },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 10 },
   tabActive: { backgroundColor: COLORS.primaryLight },
-  tabText: { fontSize: 14, fontWeight: '600', color: COLORS.muted },
+  tabText: { fontSize: 13, fontWeight: '600', color: COLORS.muted },
   tabTextActive: { color: COLORS.primary },
 });

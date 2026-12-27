@@ -3,6 +3,7 @@ import { EXAMPLE_ADS, PLACEMENTS, type Ad } from './ads';
 import type { Booking } from './booking';
 import { ANSWER_OPTIONS, FEATURED_DOCTOR, TESTS, type Profile, type Test } from './content';
 import { EXAMPLE_CASES, type PatientCase } from './logic';
+import { MOOD_LEVELS, type Moods } from './MoodDiary';
 
 // DEMO ONLY: data is kept unencrypted on this device. Real health data needs a secure server.
 const STORAGE_KEY = 'ruhiy-demo:v1';
@@ -13,6 +14,7 @@ export type SavedData = {
   tests: Test[];
   ads: Ad[];
   profile: Profile;
+  moods: Moods;
 };
 
 export const INITIAL_DATA: SavedData = {
@@ -21,6 +23,7 @@ export const INITIAL_DATA: SavedData = {
   tests: TESTS,
   ads: EXAMPLE_ADS,
   profile: FEATURED_DOCTOR,
+  moods: {},
 };
 
 type UnknownRecord = Record<string, unknown>;
@@ -83,6 +86,17 @@ function isBooking(value: unknown): value is Booking {
   );
 }
 
+function readMoods(value: unknown): Moods {
+  if (!isRecord(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, number] =>
+        /^\d{4}-\d{2}-\d{2}$/.test(entry[0]) &&
+        MOOD_LEVELS.some((level) => level.value === entry[1]),
+    ),
+  );
+}
+
 // Unreadable or damaged records are dropped, so they can never crash the app.
 export async function loadData(): Promise<{ data: SavedData; hasProblem: boolean }> {
   try {
@@ -102,6 +116,7 @@ export async function loadData(): Promise<{ data: SavedData; hasProblem: boolean
       tests: savedTests.filter(isTest),
       ads: savedAds.filter(isAd),
       profile: isProfile(saved.profile) ? saved.profile : INITIAL_DATA.profile,
+      moods: readMoods(saved.moods),
     };
     const hasProblem =
       data.cases.length !== saved.cases.length ||

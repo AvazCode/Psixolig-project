@@ -73,7 +73,7 @@ export function TestFlow({ baseTest, onExit, onSubmit }: Props) {
 
   if (stage === 'intro') {
     return (
-      <Page key="intro">
+      <Page key="intro" onBack={onExit}>
         <Text style={ui.eyebrow}>{totalSteps} TA SAVOL</Text>
         <Text style={ui.title}>{baseTest.title}</Text>
         <Text style={ui.body}>{baseTest.description}.</Text>
@@ -106,7 +106,6 @@ export function TestFlow({ baseTest, onExit, onSubmit }: Props) {
           disabled={isGenerating}
           onPress={() => start(baseTest, false)}
         />
-        <Button label="Bosh sahifa" variant="secondary" onPress={onExit} />
         <Text style={ui.muted}>{DISCLAIMER}</Text>
       </Page>
     );
@@ -114,7 +113,11 @@ export function TestFlow({ baseTest, onExit, onSubmit }: Props) {
 
   if (stage === 'questions') {
     return (
-      <Page key={`question-${step}`}>
+      <Page
+        key={`question-${step}`}
+        onBack={() => (step === 0 ? setStage('intro') : setStep(step - 1))}
+        onExit={onExit}
+      >
         <Text style={ui.muted}>
           {test.title}: savol {step + 1} / {totalSteps}
           {test.isAiGenerated && !isCrisisStep ? ' (AI tuzgan)' : ''}
@@ -144,11 +147,6 @@ export function TestFlow({ baseTest, onExit, onSubmit }: Props) {
           disabled={!isAnswered}
           onPress={() => (isCrisisStep ? setStage('result') : setStep(step + 1))}
         />
-        <Button
-          label="Orqaga"
-          variant="secondary"
-          onPress={() => (step === 0 ? setStage('intro') : setStep(step - 1))}
-        />
       </Page>
     );
   }
@@ -157,7 +155,7 @@ export function TestFlow({ baseTest, onExit, onSubmit }: Props) {
     // The level always comes from the fixed thresholds, never from the AI.
     const recommendation = getRecommendation(answers, hasCrisis);
     return (
-      <Page key="result">
+      <Page key="result" onBack={() => setStage('questions')} onExit={onExit}>
         <Text style={ui.eyebrow}>{test.title.toUpperCase()}</Text>
         <Text style={ui.title}>Natija</Text>
         {hasCrisis && <CrisisBanner />}

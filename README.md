@@ -10,6 +10,7 @@ Ruhiy salomatlik skriningi: **demo** ilova (Expo, React Native, TypeScript). Veb
 - AI savol tuzadi va maslahat beradi (ixtiyoriy). AI'siz tayyor savollar ishlaydi
 - Javoblarni psixiatr paneliga yuborish, tashxis bemorga ko'rinmaydi
 - Mutaxassislar, reyting va qabulga yozilish
+- Kayfiyat kundaligi, nafas mashqi, maqolalar va savol-javob
 - Psixiatr paneli: statistika, arizalar, qabullar, test bo'limlari va savollar muharriri, reklama, profil
 - Barcha formalarda kiritish tekshiruvi va xato xabarlari
 
@@ -55,6 +56,9 @@ Ikkinchi terminalda chiqqan `https://....trycloudflare.com` havolasini yuboring.
 | `src/TestFlow.tsx`, `src/SendForm.tsx`, `src/AiCard.tsx` | Test, natija va yuborish |
 | `src/PatientScreens.tsx`, `src/BookingScreen.tsx`, `src/MyRequestsScreen.tsx` | Bemor ekranlari |
 | `src/DoctorPanel.tsx`, `src/doctor/` | Psixiatr paneli va uning bo'limlari |
+| `src/WellnessScreen.tsx`, `src/MoodDiary.tsx`, `src/BreathingExercise.tsx` | «Foydali» bo'limi |
+| `src/articles.ts` | Maqolalar va savol-javob matnlari |
+| `src/back.ts` | Brauzer va Android «orqaga» tugmasi |
 | `src/ads.ts`, `src/AdCard.tsx` | Reklama |
 | `scripts/share.mjs` | Ulashish uchun lokal server |
 | `src/ErrorBoundary.tsx` | Kutilmagan xato ekrani |

@@ -130,7 +130,7 @@ function AdEditor({ ad, onBack, onSave }: AdEditorProps) {
   };
 
   return (
-    <Page>
+    <Page onBack={onBack}>
       <Text style={ui.title}>{ad ? 'Reklamani tahrirlash' : 'Yangi reklama'}</Text>
       <View style={ui.card}>
         <Field

@@ -112,7 +112,7 @@ export function TestEditor({ test, otherTitles, onBack, onSave }: Props) {
   };
 
   return (
-    <Page>
+    <Page onBack={onBack}>
       <Text style={ui.title}>{test ? "Bo'limni tahrirlash" : "Yangi bo'lim"}</Text>
       <View style={ui.card}>
         <Field

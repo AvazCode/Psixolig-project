@@ -52,7 +52,7 @@ export function BookingScreen({ doctor, bookings, onBack, onBook }: Props) {
   };
 
   return (
-    <Page>
+    <Page onBack={onBack}>
       <Text style={ui.title}>Qabulga yozilish</Text>
       <Text style={ui.body}>
         {doctor.name}, {doctor.role}
@@ -97,7 +97,6 @@ export function BookingScreen({ doctor, bookings, onBack, onBook }: Props) {
         </Text>
       </View>
       <Button label="Yozilish" onPress={submit} />
-      <Button label="Orqaga" variant="secondary" onPress={onBack} />
     </Page>
   );
 }

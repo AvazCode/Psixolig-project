@@ -2,9 +2,12 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AdCard } from './AdCard';
 import { getAdsFor, type Ad } from './ads';
+import { FAQ } from './articles';
 import type { Bookable } from './booking';
 import {
   ALL_SPECIALISTS,
+  APP_TITLE,
+  CRISIS_MESSAGE,
   DISCLAIMER,
   HOW_IT_WORKS,
   SPECIALIST_FILTERS,
@@ -51,15 +54,27 @@ function Adverts({ profile, ads, onBook, onAdView, onAdClick }: AdProps) {
   );
 }
 
-type HomeProps = AdProps & { tests: Test[]; onStart: (test: Test) => void };
+type HomeProps = AdProps & {
+  tests: Test[];
+  onStart: (test: Test) => void;
+  onOpenWellness: () => void;
+};
 
-export function HomeScreen({ tests, onStart, ...adProps }: HomeProps) {
+const WELLNESS_LINKS = [
+  { title: 'Kayfiyat kundaligi', text: "Har kuni belgilang va haftalik o'zgarishni ko'ring" },
+  { title: 'Nafas mashqi', text: '1 daqiqada tinchlanish uchun yengil mashq' },
+  { title: 'Foydali maqolalar', text: 'Uyqu, stress, bolalar va shifokor qabuli haqida' },
+];
+
+export function HomeScreen({ tests, onStart, onOpenWellness, ...adProps }: HomeProps) {
   const isWide = useIsWide();
   const visibleTests = tests.filter((test) => !test.isHidden);
   const firstTest = visibleTests.at(0);
   return (
     <Page wide>
       <View style={[styles.hero, isWide && styles.heroWide]}>
+        <View style={[styles.glow, styles.glowTop]} />
+        <View style={[styles.glow, styles.glowBottom]} />
         <View style={[styles.heroText, isWide && ui.flex]}>
           <Text style={[styles.heroTitle, isWide && styles.heroTitleWide]}>
             Ruhiy holatingizga e'tibor bering
@@ -100,15 +115,73 @@ export function HomeScreen({ tests, onStart, ...adProps }: HomeProps) {
           >
             <Text style={ui.heading}>{test.title}</Text>
             <Text style={[ui.body, ui.grow]}>{test.description}</Text>
-            <Text style={styles.link}>Boshlash →</Text>
+            <Text style={ui.link}>Boshlash →</Text>
           </Pressable>
         ))}
       </Grid>
 
+      <Text style={[ui.title, styles.section]}>O'zingizga g'amxo'rlik</Text>
+      <View style={[styles.wellness, isWide && ui.flexRow]}>
+        {WELLNESS_LINKS.map((item) => (
+          <Pressable
+            key={item.title}
+            accessibilityRole="button"
+            onPress={onOpenWellness}
+            style={({ pressed }) => [
+              ui.card,
+              ui.cardHighlight,
+              isWide && ui.flex,
+              pressed && ui.pressed,
+            ]}
+          >
+            <Text style={ui.heading}>{item.title}</Text>
+            <Text style={[ui.body, isWide && ui.grow]}>{item.text}</Text>
+            <Text style={ui.link}>Ochish →</Text>
+          </Pressable>
+        ))}
+      </View>
+
       <Text style={[ui.title, styles.section]}>Mutaxassis qabuli</Text>
       <Adverts {...adProps} ads={getAdsFor(adProps.ads, 'home')} />
-      <Text style={ui.muted}>{DISCLAIMER}</Text>
+
+      <Text style={[ui.title, styles.section]}>Ko'p so'raladigan savollar</Text>
+      <View style={[ui.card, styles.faq]}>
+        {FAQ.map((item, index) => (
+          <FaqItem key={item.question} {...item} isFirst={index === 0} />
+        ))}
+      </View>
+
+      <View style={[styles.footer, isWide && ui.flexRow]}>
+        <View style={[styles.footerPart, isWide && ui.flex]}>
+          <Text style={styles.footerTitle}>{APP_TITLE}</Text>
+          <Text style={styles.heroBody}>{DISCLAIMER}</Text>
+        </View>
+        <View style={[styles.footerPart, isWide && ui.flex]}>
+          <Text style={styles.footerTitle}>Shoshilinch holatda</Text>
+          <Text style={styles.heroBody}>{CRISIS_MESSAGE}</Text>
+        </View>
+      </View>
     </Page>
+  );
+}
+
+type FaqItemProps = { question: string; answer: string; isFirst: boolean };
+
+function FaqItem({ question, answer, isFirst }: FaqItemProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <View style={!isFirst && styles.faqDivider}>
+      <Pressable
+        accessibilityRole="button"
+        aria-expanded={isOpen}
+        onPress={() => setIsOpen(!isOpen)}
+        style={styles.faqQuestion}
+      >
+        <Text style={[styles.faqText, ui.flex]}>{question}</Text>
+        <Text style={styles.faqText}>{isOpen ? '−' : '+'}</Text>
+      </Pressable>
+      {isOpen && <Text style={[ui.body, styles.faqAnswer]}>{answer}</Text>}
+    </View>
   );
 }
 
@@ -155,7 +228,31 @@ export function SpecialistsScreen(props: AdProps) {
 }
 
 const styles = StyleSheet.create({
-  hero: { gap: 28, padding: 24, borderRadius: 24, backgroundColor: COLORS.primaryDark },
+  hero: {
+    gap: 28,
+    padding: 24,
+    borderRadius: 24,
+    overflow: 'hidden',
+    backgroundColor: COLORS.primaryDark,
+  },
+  glow: { position: 'absolute', borderRadius: 999, backgroundColor: '#1F5A41' },
+  glowTop: { width: 320, height: 320, top: -170, right: -90 },
+  glowBottom: { width: 220, height: 220, bottom: -140, left: '32%' },
+  wellness: { gap: 16 },
+  faq: { gap: 0, paddingVertical: 6 },
+  faqDivider: { borderTopWidth: 1, borderColor: COLORS.border },
+  faqQuestion: { flexDirection: 'row', gap: 12, paddingVertical: 16 },
+  faqText: { fontSize: 16, fontWeight: '600', color: COLORS.text },
+  faqAnswer: { paddingBottom: 16 },
+  footer: {
+    gap: 24,
+    marginTop: 20,
+    padding: 24,
+    borderRadius: 24,
+    backgroundColor: COLORS.primaryDark,
+  },
+  footerPart: { gap: 8 },
+  footerTitle: { fontSize: 17, fontWeight: '700', color: COLORS.white },
   heroWide: { flexDirection: 'row', alignItems: 'center', gap: 56, padding: 48 },
   heroText: { gap: 18, alignItems: 'flex-start' },
   heroTitle: { fontSize: 32, lineHeight: 39, fontWeight: '700', color: COLORS.white },
@@ -171,7 +268,6 @@ const styles = StyleSheet.create({
   stepsWide: { width: 340 },
   stepNumber: { width: 22, fontSize: 16, lineHeight: 25, fontWeight: '700', color: COLORS.white },
   section: { marginTop: 20 },
-  link: { fontSize: 15, fontWeight: '600', color: COLORS.primary },
   specialist: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   avatar: {
     width: 48,

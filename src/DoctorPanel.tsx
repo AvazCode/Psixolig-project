@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { AdDraft } from './ads';
+import { BACK_LEVEL, useBack } from './back';
 import type { Test, Profile } from './content';
 import { AdsSection } from './doctor/AdsSection';
 import { BookingsSection } from './doctor/BookingsSection';
@@ -30,6 +31,8 @@ export function DoctorPanel({ data, actions }: { data: SavedData; actions: Docto
   const [sectionId, setSectionId] = useState<SectionId>('stats');
   // Changes on every menu press, so pressing the open section also leaves its editor.
   const [visit, setVisit] = useState(0);
+
+  useBack(sectionId === 'stats' ? null : () => setSectionId('stats'), BACK_LEVEL.panel);
 
   const { cases, tests, ads, profile } = data;
   const bookings = data.bookings.filter((item) => item.doctorId === profile.id);
@@ -80,7 +83,7 @@ export function DoctorPanel({ data, actions }: { data: SavedData; actions: Docto
       <Pressable
         key={item.id}
         accessibilityRole="tab"
-        accessibilityState={{ selected: isActive }}
+        aria-selected={isActive}
         accessibilityLabel={item.label}
         onPress={() => {
           setSectionId(item.id);

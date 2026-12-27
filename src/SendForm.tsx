@@ -41,7 +41,7 @@ export function SendForm({ isAboutChild, hasCrisis, onBack, onSubmit }: Props) {
   };
 
   return (
-    <Page>
+    <Page onBack={onBack}>
       <Text style={ui.title}>Psixiatrga yuborish</Text>
       {hasCrisis && <CrisisBanner />}
       <View style={ui.card}>
@@ -82,7 +82,6 @@ export function SendForm({ isAboutChild, hasCrisis, onBack, onSubmit }: Props) {
         </Text>
       </View>
       <Button label="Yuborish" onPress={submit} />
-      <Button label="Orqaga" variant="secondary" onPress={onBack} />
     </Page>
   );
 }

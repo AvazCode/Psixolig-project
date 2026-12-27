@@ -1,5 +1,6 @@
-import { Children, useState, type ReactNode } from 'react';
+import { Children, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  Animated,
   Platform,
   Pressable,
   ScrollView,
@@ -11,6 +12,7 @@ import {
   View,
   type KeyboardTypeOptions,
 } from 'react-native';
+import { BACK_LEVEL, useBack } from './back';
 import { CRISIS_MESSAGE } from './content';
 
 export const COLORS = {
@@ -39,16 +41,63 @@ export function useIsWide(): boolean {
   return useWindowDimensions().width >= WIDE_BREAKPOINT;
 }
 
-export function Page({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
+type PageProps = {
+  children: ReactNode;
+  wide?: boolean;
+  onBack?: () => void; // one step back; also used by the browser's back button
+  onExit?: () => void; // leaves the whole flow
+};
+
+export function Page({ children, wide = false, onBack, onExit }: PageProps) {
+  useBack(onBack ?? null, BACK_LEVEL.page);
+  const opacity = useRef(new Animated.Value(0.5)).current;
+
+  useEffect(() => {
+    Animated.timing(opacity, {
+      toValue: 1,
+      duration: 180,
+      useNativeDriver: Platform.OS !== 'web',
+    }).start();
+  }, [opacity]);
+
   return (
-    <ScrollView
-      style={ui.flex}
-      contentContainerStyle={[ui.page, wide && ui.pageWide]}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
+    <View style={ui.flex}>
+      {onBack && (
+        <View style={ui.topBar}>
+          <View style={ui.topBarInner}>
+            <TopBarButton icon="‹" label="Orqaga" onPress={onBack} />
+            {onExit && <TopBarButton icon="×" label="Chiqish" onPress={onExit} />}
+          </View>
+        </View>
+      )}
+      <Animated.View style={[ui.flex, { opacity }]}>
+        <ScrollView
+          style={ui.flex}
+          contentContainerStyle={[ui.page, wide && ui.pageWide]}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+        >
+          {children}
+        </ScrollView>
+      </Animated.View>
+    </View>
+  );
+}
+
+type TopBarButtonProps = { icon: string; label: string; onPress: () => void };
+
+function TopBarButton({ icon, label, onPress }: TopBarButtonProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={6}
+      onPress={onPress}
+      style={({ pressed }) => [ui.topBarButton, pressed && ui.pressed]}
     >
-      {children}
-    </ScrollView>
+      <Text style={ui.topBarIcon}>{icon}</Text>
+      <Text style={ui.link}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -76,7 +125,7 @@ export function Button({ label, onPress, disabled = false, variant = 'primary' }
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
+      aria-disabled={disabled}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
@@ -104,7 +153,7 @@ export function Option({ label, selected, onPress, role = 'radio' }: OptionProps
   return (
     <Pressable
       accessibilityRole={role}
-      accessibilityState={{ checked: selected }}
+      aria-checked={selected}
       onPress={onPress}
       style={({ pressed }) => [ui.option, selected && ui.optionSelected, pressed && ui.pressed]}
     >
@@ -170,7 +219,8 @@ export function Chips({ items, selected, onSelect }: ChipsProps) {
           <Pressable
             key={item.id}
             accessibilityRole="button"
-            accessibilityState={{ selected: isSelected, disabled: item.disabled }}
+            aria-selected={isSelected}
+            aria-disabled={item.disabled}
             disabled={item.disabled}
             onPress={() => onSelect(item.id)}
             style={[ui.chip, isSelected && ui.optionSelected, item.disabled && ui.disabled]}
@@ -224,6 +274,7 @@ export function CrisisBanner() {
 
 export const ui = StyleSheet.create({
   flex: { flex: 1 },
+  flexRow: { flexDirection: 'row' },
   shrink: { flexShrink: 1 },
   page: {
     width: '100%',
@@ -233,6 +284,18 @@ export const ui = StyleSheet.create({
     padding: 20,
     paddingBottom: 56,
   },
+  topBar: { borderBottomWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card },
+  topBarInner: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+    paddingHorizontal: 12,
+  },
+  topBarButton: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 10 },
+  topBarIcon: { fontSize: 24, lineHeight: 26, color: COLORS.primary },
+  link: { fontSize: 15, fontWeight: '600', color: COLORS.primary },
   pageWide: { maxWidth: PAGE_WIDTH },
   grow: { flexGrow: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 16 },

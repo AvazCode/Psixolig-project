@@ -103,7 +103,7 @@ function CaseDetails({ item, onBack, onSave }: CaseDetailsProps) {
   };
 
   return (
-    <Page>
+    <Page onBack={onBack}>
       <Text style={ui.title}>{describePatient(item)}</Text>
       {item.hasCrisis && (
         <View style={ui.row}>
@@ -158,7 +158,6 @@ function CaseDetails({ item, onBack, onSave }: CaseDetailsProps) {
         />
       </View>
       <Button label="Saqlash va javob yuborish" onPress={save} />
-      <Button label="Orqaga" variant="secondary" onPress={onBack} />
     </Page>
   );
 }

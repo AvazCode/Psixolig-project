@@ -17,7 +17,7 @@ const SUNDAY = 0;
 const WEEKDAYS = ['Yak', 'Dush', 'Sesh', 'Chor', 'Pay', 'Jum', 'Shan'];
 const MONTHS = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'];
 
-function toDayKey(date: Date): string {
+export function toDayKey(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${date.getFullYear()}-${month}-${day}`;
@@ -34,10 +34,22 @@ export function getAvailableDays(today = new Date()): string[] {
   return days;
 }
 
-export function formatDay(dayKey: string): string {
+export function getRecentDays(count: number, today = new Date()): string[] {
+  return Array.from({ length: count }, (_, index) =>
+    toDayKey(
+      new Date(today.getFullYear(), today.getMonth(), today.getDate() - (count - 1 - index)),
+    ),
+  );
+}
+
+export function formatWeekday(dayKey: string): string {
   const [year, month, day] = dayKey.split('-').map(Number);
-  const date = new Date(year, month - 1, day);
-  return `${WEEKDAYS[date.getDay()]}, ${day}-${MONTHS[month - 1]}`;
+  return WEEKDAYS[new Date(year, month - 1, day).getDay()];
+}
+
+export function formatDay(dayKey: string): string {
+  const [, month, day] = dayKey.split('-').map(Number);
+  return `${formatWeekday(dayKey)}, ${day}-${MONTHS[month - 1]}`;
 }
 
 // One person cannot be at two appointments at once, whoever the specialist is.
