@@ -11,7 +11,7 @@ export const CRISIS_MESSAGE =
   "Agar xavf tug'ilsa, darhol tez yordam (103) yoki yaqin insonlaringizga murojaat qiling.";
 
 export const HOW_IT_WORKS = [
-  'Mavzuni tanlaysiz va 6 ta savolga javob berasiz',
+  'Mavzuni tanlaysiz va qisqa savollarga javob berasiz',
   "Tavsiya va uning sababini ko'rasiz",
   'Rozilik bersangiz, javoblar psixiatrga boradi',
   "Psixiatr javobini shu yerda o'qiysiz",
@@ -39,9 +39,12 @@ export type Test = {
   crisisQuestion: string;
   isAboutChild?: boolean;
   isAiGenerated?: boolean;
+  isHidden?: boolean; // hidden from patients by the psychiatrist
 };
 
-const ADULT_CRISIS_QUESTION = "Sizda o'z joningizga qasd qilish fikrlari bormi?";
+export const ADULT_CRISIS_QUESTION = "Sizda o'z joningizga qasd qilish fikrlari bormi?";
+export const CHILD_CRISIS_QUESTION =
+  "Farzandingiz o'ziga zarar yetkazish yoki yashashni istamaslik haqida gapirganmi?";
 
 export const TESTS: Test[] = [
   {
@@ -95,10 +98,12 @@ export const TESTS: Test[] = [
       { text: "O'qish yoki o'yinga diqqatini jamlashi qiyinmi?", topic: 'bolada diqqatning susayishi' },
       { text: "Kuchli qo'rquv yoki jahl holatlari bo'ladimi?", topic: "kuchli qo'rquv yoki jahl" },
     ],
-    crisisQuestion:
-      "Farzandingiz o'ziga zarar yetkazish yoki yashashni istamaslik haqida gapirganmi?",
+    crisisQuestion: CHILD_CRISIS_QUESTION,
   },
 ];
+
+// Scores are for this many questions; tests of another length are scaled to it.
+export const LEVEL_QUESTION_COUNT = 5;
 
 // Ordered from lowest to highest; the last level whose minScore is reached applies.
 export const RECOMMENDATION_LEVELS = [
@@ -126,8 +131,10 @@ export const DOCTOR_DECISIONS = [
   'Psixiatr qabuli kerak',
 ];
 
-// The app owner's own advert. Replace name and details with real ones.
-export const FEATURED_DOCTOR = {
+export type Profile = { id: string; name: string; role: string; details: string };
+
+// The app owner's own advert. Editable in the psychiatrist panel, under "Profil".
+export const FEATURED_DOCTOR: Profile = {
   id: 'featured',
   name: 'Dr. Ism Familiya',
   role: 'Psixiatr, psixoterapevt, bolalar psixiatri',

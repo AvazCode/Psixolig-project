@@ -1,14 +1,27 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { EXAMPLE_ADS, PLACEMENTS, type Ad } from './ads';
 import type { Booking } from './booking';
-import { ANSWER_OPTIONS } from './content';
+import { ANSWER_OPTIONS, FEATURED_DOCTOR, TESTS, type Profile, type Test } from './content';
 import { EXAMPLE_CASES, type PatientCase } from './logic';
 
 // DEMO ONLY: data is kept unencrypted on this device. Real health data needs a secure server.
 const STORAGE_KEY = 'ruhiy-demo:v1';
 
-export type SavedData = { cases: PatientCase[]; bookings: Booking[] };
+export type SavedData = {
+  cases: PatientCase[];
+  bookings: Booking[];
+  tests: Test[];
+  ads: Ad[];
+  profile: Profile;
+};
 
-export const INITIAL_DATA: SavedData = { cases: EXAMPLE_CASES, bookings: [] };
+export const INITIAL_DATA: SavedData = {
+  cases: EXAMPLE_CASES,
+  bookings: [],
+  tests: TESTS,
+  ads: EXAMPLE_ADS,
+  profile: FEATURED_DOCTOR,
+};
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -20,20 +33,40 @@ function hasStrings(value: UnknownRecord, keys: string[]): boolean {
   return keys.every((key) => typeof value[key] === 'string');
 }
 
+function isTest(value: unknown): value is Test {
+  return (
+    isRecord(value) &&
+    hasStrings(value, ['id', 'title', 'description', 'crisisQuestion']) &&
+    Array.isArray(value.questions) &&
+    value.questions.length > 0 &&
+    value.questions.every((item) => isRecord(item) && hasStrings(item, ['text', 'topic']))
+  );
+}
+
+function isAd(value: unknown): value is Ad {
+  return (
+    isRecord(value) &&
+    hasStrings(value, ['advertiser', 'specialty', 'city', 'phone', 'text']) &&
+    ['id', 'monthlyFee', 'views', 'clicks'].every((key) => Number.isFinite(value[key])) &&
+    typeof value.isActive === 'boolean' &&
+    PLACEMENTS.some((item) => item.id === value.placement)
+  );
+}
+
+function isProfile(value: unknown): value is Profile {
+  return isRecord(value) && hasStrings(value, ['id', 'name', 'role', 'details']);
+}
+
 function isCase(value: unknown): value is PatientCase {
-  if (!isRecord(value) || !isRecord(value.test)) return false;
+  if (!isRecord(value) || !isTest(value.test)) return false;
   const { test, answers, review } = value;
-  const { questions } = test;
   return (
     typeof value.id === 'number' &&
     hasStrings(value, ['name', 'age', 'phone']) &&
     typeof value.hasCrisis === 'boolean' &&
     typeof value.isMine === 'boolean' &&
-    hasStrings(test, ['id', 'title', 'crisisQuestion']) &&
-    Array.isArray(questions) &&
-    questions.every((item) => isRecord(item) && hasStrings(item, ['text', 'topic'])) &&
     Array.isArray(answers) &&
-    answers.length === questions.length &&
+    answers.length === test.questions.length &&
     answers.every((answer) => ANSWER_OPTIONS[answer] !== undefined) &&
     (review === undefined ||
       (isRecord(review) && hasStrings(review, ['diagnosis', 'decision', 'message'])))
@@ -60,11 +93,22 @@ export async function loadData(): Promise<{ data: SavedData; hasProblem: boolean
     if (!isRecord(saved) || !Array.isArray(saved.cases) || !Array.isArray(saved.bookings)) {
       return { data: INITIAL_DATA, hasProblem: true };
     }
-    const cases = saved.cases.filter(isCase);
-    const bookings = saved.bookings.filter(isBooking);
+    // Data saved by an earlier version has no tests, adverts or profile yet.
+    const savedTests = Array.isArray(saved.tests) ? saved.tests : INITIAL_DATA.tests;
+    const savedAds = Array.isArray(saved.ads) ? saved.ads : INITIAL_DATA.ads;
+    const data: SavedData = {
+      cases: saved.cases.filter(isCase),
+      bookings: saved.bookings.filter(isBooking),
+      tests: savedTests.filter(isTest),
+      ads: savedAds.filter(isAd),
+      profile: isProfile(saved.profile) ? saved.profile : INITIAL_DATA.profile,
+    };
     const hasProblem =
-      cases.length !== saved.cases.length || bookings.length !== saved.bookings.length;
-    return { data: { cases, bookings }, hasProblem };
+      data.cases.length !== saved.cases.length ||
+      data.bookings.length !== saved.bookings.length ||
+      data.tests.length !== savedTests.length ||
+      data.ads.length !== savedAds.length;
+    return { data, hasProblem };
   } catch {
     return { data: INITIAL_DATA, hasProblem: true };
   }

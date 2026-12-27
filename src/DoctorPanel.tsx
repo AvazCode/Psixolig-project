@@ -1,178 +1,141 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { formatDay, type Booking } from './booking';
-import { ANSWER_OPTIONS, DOCTOR_DECISIONS } from './content';
-import { getScore, sortCases, type PatientCase, type Review } from './logic';
-import { Button, Chips, Field, FormError, Option, Page, Tag, ui } from './ui';
-import { LIMITS, validateDoctorMessage } from './validation';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { AdDraft } from './ads';
+import type { Test, Profile } from './content';
+import { AdsSection } from './doctor/AdsSection';
+import { BookingsSection } from './doctor/BookingsSection';
+import { CasesSection } from './doctor/CasesSection';
+import { ProfileSection } from './doctor/ProfileSection';
+import { StatsSection } from './doctor/StatsSection';
+import { TestsSection } from './doctor/TestsSection';
+import type { Review } from './logic';
+import type { SavedData } from './storage';
+import { COLORS, PAGE_WIDTH, ui, useIsWide } from './ui';
 
-type Props = {
-  cases: PatientCase[];
-  bookings: Booking[]; // appointments with this doctor
-  onReview: (caseId: number, review: Review) => void;
+export type DoctorActions = {
+  saveReview: (caseId: number, review: Review) => void;
+  saveTest: (test: Test) => void;
+  deleteTest: (testId: string) => void;
+  saveAd: (draft: AdDraft, adId: number | null) => void;
+  toggleAd: (adId: number) => void;
+  deleteAd: (adId: number) => void;
+  saveProfile: (profile: Profile) => void;
+  resetAll: () => void;
 };
 
-const FILTERS: { id: string; label: string; matches: (item: PatientCase) => boolean }[] = [
-  { id: 'all', label: 'Barchasi', matches: () => true },
-  { id: 'urgent', label: 'Shoshilinch', matches: (item) => item.hasCrisis && !item.review },
-  { id: 'new', label: 'Yangi', matches: (item) => !item.review },
-  { id: 'done', label: "Ko'rib chiqilgan", matches: (item) => Boolean(item.review) },
-];
+type SectionId = 'stats' | 'cases' | 'bookings' | 'tests' | 'ads' | 'profile';
 
-export function DoctorPanel({ cases, bookings, onReview }: Props) {
-  const [openId, setOpenId] = useState<number | null>(null);
-  const [filterId, setFilterId] = useState(FILTERS[0].id);
-  const openCase = cases.find((item) => item.id === openId);
+export function DoctorPanel({ data, actions }: { data: SavedData; actions: DoctorActions }) {
+  const isWide = useIsWide();
+  const [sectionId, setSectionId] = useState<SectionId>('stats');
+  // Changes on every menu press, so pressing the open section also leaves its editor.
+  const [visit, setVisit] = useState(0);
 
-  if (openCase) {
-    return (
-      <CaseDetails
-        item={openCase}
-        onBack={() => setOpenId(null)}
-        onSave={(review) => {
-          onReview(openCase.id, review);
-          setOpenId(null);
-        }}
-      />
-    );
-  }
+  const { cases, tests, ads, profile } = data;
+  const bookings = data.bookings.filter((item) => item.doctorId === profile.id);
+  const sections: { id: SectionId; label: string; count?: number }[] = [
+    { id: 'stats', label: 'Statistika' },
+    { id: 'cases', label: 'Arizalar', count: cases.filter((item) => !item.review).length },
+    { id: 'bookings', label: 'Qabullar', count: bookings.length },
+    { id: 'tests', label: "Test bo'limlari", count: tests.length },
+    { id: 'ads', label: 'Reklama', count: ads.length },
+    { id: 'profile', label: 'Profil' },
+  ];
 
-  const filter = FILTERS.find((item) => item.id === filterId) ?? FILTERS[0];
-  const visible = sortCases(cases.filter(filter.matches));
-
-  return (
-    <Page>
-      <Text style={ui.title}>Psixiatr paneli</Text>
-      <Text style={ui.muted}>
-        Demo: kirish ochiq. Haqiqiy ilovada faqat litsenziyasi tekshirilgan psixiatr kiradi.
-      </Text>
-      <Chips
-        items={FILTERS.map((item) => ({
-          id: item.id,
-          label: `${item.label}: ${cases.filter(item.matches).length}`,
-        }))}
-        selected={filterId}
-        onSelect={setFilterId}
-      />
-      {visible.length === 0 && <Text style={ui.body}>Bu bo'limda ariza yo'q.</Text>}
-      {visible.map((item) => (
-        <Pressable
-          key={item.id}
-          accessibilityRole="button"
-          onPress={() => setOpenId(item.id)}
-          style={({ pressed }) => [ui.card, pressed && ui.pressed]}
-        >
-          <View style={ui.row}>
-            {item.hasCrisis && <Tag label="Shoshilinch" danger />}
-            <Tag label={item.review ? "Ko'rib chiqilgan" : 'Yangi'} />
-          </View>
-          <Text style={ui.heading}>{describePatient(item)}</Text>
-          <Text style={ui.muted}>
-            {item.test.title}, ball: {getScore(item.answers)}
-          </Text>
-        </Pressable>
-      ))}
-      <Text style={ui.title}>Qabullar</Text>
-      {bookings.length === 0 && <Text style={ui.body}>Hali qabulga yozilganlar yo'q.</Text>}
-      {bookings.map((item) => (
-        <View key={item.id} style={ui.card}>
-          <Text style={ui.heading}>
-            {formatDay(item.day)}, soat {item.time}
-          </Text>
-          <Text style={ui.body}>
-            {item.name}, {item.phone}
-          </Text>
-        </View>
-      ))}
-    </Page>
-  );
-}
-
-function describePatient(item: PatientCase): string {
-  return `${item.name}, ${item.age} yosh`;
-}
-
-type CaseDetailsProps = {
-  item: PatientCase;
-  onBack: () => void;
-  onSave: (review: Review) => void;
-};
-
-function CaseDetails({ item, onBack, onSave }: CaseDetailsProps) {
-  const [diagnosis, setDiagnosis] = useState(item.review?.diagnosis ?? '');
-  const [decision, setDecision] = useState(item.review?.decision ?? '');
-  const [message, setMessage] = useState(item.review?.message ?? '');
-  const [showErrors, setShowErrors] = useState(false);
-  const { test } = item;
-
-  const errors = {
-    decision: decision === '' ? 'Tavsiyani tanlang.' : null,
-    message: validateDoctorMessage(message),
-  };
-
-  const save = () => {
-    setShowErrors(true);
-    if (errors.decision || errors.message) return;
-    onSave({ diagnosis: diagnosis.trim(), decision, message: message.trim() });
-  };
-
-  return (
-    <Page>
-      <Text style={ui.title}>{describePatient(item)}</Text>
-      {item.hasCrisis && (
-        <View style={ui.row}>
-          <Tag label="Shoshilinch: xavfsizlik savoliga «Ha»" danger />
-        </View>
-      )}
-      <Text style={ui.body}>Telefon: {item.phone || "ko'rsatilmagan"}</Text>
-      <View style={ui.card}>
-        <Text style={ui.heading}>
-          {test.title}, ball: {getScore(item.answers)}
-        </Text>
-        {test.isAiGenerated && <Text style={ui.muted}>Savollarni AI tuzgan.</Text>}
-        {test.questions.map((question, index) => (
-          <View key={question.text}>
-            <Text style={ui.muted}>{question.text}</Text>
-            <Text style={ui.body}>{ANSWER_OPTIONS[item.answers[index]].label}</Text>
-          </View>
-        ))}
-        <View>
-          <Text style={ui.muted}>{test.crisisQuestion}</Text>
-          <Text style={ui.body}>{item.hasCrisis ? 'Ha' : "Yo'q"}</Text>
-        </View>
-      </View>
-      <View style={ui.card}>
-        <Text style={ui.heading}>Faqat psixiatr uchun</Text>
-        <Field
-          label="Tashxis (bemorga ko'rinmaydi)"
-          value={diagnosis}
-          onChange={setDiagnosis}
-          maxLength={LIMITS.diagnosisMax}
-          multiline
-        />
-      </View>
-      <View style={ui.card}>
-        <Text style={ui.heading}>Bemorga javob</Text>
-        {DOCTOR_DECISIONS.map((option) => (
-          <Option
-            key={option}
-            label={option}
-            selected={decision === option}
-            onPress={() => setDecision(option)}
+  const renderSection = () => {
+    switch (sectionId) {
+      case 'stats':
+        return <StatsSection cases={cases} bookings={bookings} ads={ads} />;
+      case 'cases':
+        return <CasesSection cases={cases} onReview={actions.saveReview} />;
+      case 'bookings':
+        return <BookingsSection bookings={bookings} />;
+      case 'tests':
+        return (
+          <TestsSection tests={tests} onSave={actions.saveTest} onDelete={actions.deleteTest} />
+        );
+      case 'ads':
+        return (
+          <AdsSection
+            ads={ads}
+            onSave={actions.saveAd}
+            onToggle={actions.toggleAd}
+            onDelete={actions.deleteAd}
           />
-        ))}
-        {showErrors && <FormError message={errors.decision} />}
-        <Field
-          label="Bemorga xabar"
-          value={message}
-          onChange={setMessage}
-          maxLength={LIMITS.messageMax}
-          error={showErrors ? errors.message : null}
-          multiline
-        />
+        );
+      case 'profile':
+        return (
+          <ProfileSection
+            profile={profile}
+            onSave={actions.saveProfile}
+            onReset={actions.resetAll}
+          />
+        );
+    }
+  };
+
+  const menu = sections.map((item) => {
+    const isActive = item.id === sectionId;
+    return (
+      <Pressable
+        key={item.id}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: isActive }}
+        accessibilityLabel={item.label}
+        onPress={() => {
+          setSectionId(item.id);
+          setVisit(visit + 1);
+        }}
+        style={[styles.menuItem, isActive && styles.menuItemActive]}
+      >
+        <Text style={[styles.menuText, isActive && styles.menuTextActive]}>{item.label}</Text>
+        {item.count !== undefined && <Text style={styles.count}>{item.count}</Text>}
+      </Pressable>
+    );
+  });
+
+  return (
+    <View style={[ui.flex, isWide && styles.wide]}>
+      {isWide ? (
+        <View style={styles.sidebar}>{menu}</View>
+      ) : (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.strip}
+          contentContainerStyle={styles.stripContent}
+        >
+          {menu}
+        </ScrollView>
+      )}
+      <View key={`${sectionId}-${visit}`} style={ui.flex}>
+        {renderSection()}
       </View>
-      <Button label="Saqlash va javob yuborish" onPress={save} />
-      <Button label="Orqaga" variant="secondary" onPress={onBack} />
-    </Page>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  wide: { flexDirection: 'row', width: '100%', maxWidth: PAGE_WIDTH, alignSelf: 'center' },
+  sidebar: { width: 220, gap: 4, paddingTop: 20, paddingLeft: 20 },
+  strip: {
+    flexGrow: 0,
+    borderBottomWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.card,
+  },
+  stripContent: { gap: 4, padding: 8 },
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+  },
+  menuItemActive: { backgroundColor: COLORS.primaryLight },
+  menuText: { fontSize: 15, fontWeight: '600', color: COLORS.muted },
+  menuTextActive: { color: COLORS.primary },
+  count: { fontSize: 13, fontWeight: '600', color: COLORS.muted },
+});

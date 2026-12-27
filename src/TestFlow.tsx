@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { generateQuestions, getAiErrorMessage, isAiConfigured, type Advice } from './ai';
 import { AiCard } from './AiCard';
 import { ANSWER_OPTIONS, DISCLAIMER, type Test } from './content';
-import { getRecommendation, getScore } from './logic';
+import { getRecommendation } from './logic';
 import { SendForm, type Contact } from './SendForm';
 import { Button, CrisisBanner, FormError, Option, Page, ui } from './ui';
 
@@ -155,7 +155,7 @@ export function TestFlow({ baseTest, onExit, onSubmit }: Props) {
 
   if (stage === 'result') {
     // The level always comes from the fixed thresholds, never from the AI.
-    const recommendation = getRecommendation(getScore(answers), hasCrisis);
+    const recommendation = getRecommendation(answers, hasCrisis);
     return (
       <Page key="result">
         <Text style={ui.eyebrow}>{test.title.toUpperCase()}</Text>

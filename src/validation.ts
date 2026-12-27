@@ -10,6 +10,17 @@ export const LIMITS = {
   messageMin: 10,
   messageMax: 500,
   diagnosisMax: 300,
+  titleMax: 40,
+  descriptionMax: 100,
+  questionsMin: 3,
+  questionsMax: 10,
+  questionMin: 8,
+  questionMax: 150,
+  topicMax: 40,
+  cityMax: 30,
+  roleMax: 80,
+  adTextMax: 200,
+  feeMax: 100_000_000,
 };
 
 const FORBIDDEN_NAME_CHARACTERS = /[<>{}[\]\\/@#$%^&*=+|~"!?;:()]/;
@@ -75,4 +86,44 @@ export function validateDoctorMessage(value: string): string | null {
     return `Xabar juda qisqa, kamida ${LIMITS.messageMin} ta belgi yozing.`;
   }
   return null;
+}
+
+export function validateText(
+  value: string,
+  label: string,
+  min: number,
+  max: number,
+): string | null {
+  const text = cleanSpaces(value);
+  if (text === '') return `${label} yozilmagan.`;
+  if (countLetters(text) < min) return `${label}: kamida ${min} ta harf yozing.`;
+  if (text.length > max) return `${label}: ${max} ta belgidan oshmasin.`;
+  return null;
+}
+
+export function validateQuestion(value: string, previous: string[]): string | null {
+  const text = cleanSpaces(value);
+  if (text === '') return 'Savolni yozing yoki olib tashlang.';
+  if (countLetters(text) < LIMITS.questionMin) return 'Savol juda qisqa.';
+  if (!text.endsWith('?')) return "Savol oxiriga so'roq belgisi (?) qo'ying.";
+  const isRepeated = previous.some((item) => cleanSpaces(item).toLowerCase() === text.toLowerCase());
+  return isRepeated ? 'Bu savol takrorlangan.' : null;
+}
+
+// Medical adverts must not promise a result.
+const FORBIDDEN_CLAIMS = /100\s*(%|foiz)|kafolat|butunlay (davola|tuzat)/i;
+
+export function validateAdText(value: string): string | null {
+  const error = validateText(value, 'Reklama matni', 10, LIMITS.adTextMax);
+  if (error) return error;
+  return FORBIDDEN_CLAIMS.test(value)
+    ? "Davolash natijasiga kafolat berib bo'lmaydi, matnni o'zgartiring."
+    : null;
+}
+
+export function validateFee(value: string): string | null {
+  const text = value.replace(/\s/g, '');
+  if (text === '') return "To'lovni yozing, bepul bo'lsa 0.";
+  if (!/^\d+$/.test(text)) return "To'lovni faqat raqam bilan yozing.";
+  return Number(text) > LIMITS.feeMax ? "To'lov juda katta, tekshiring." : null;
 }

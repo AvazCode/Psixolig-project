@@ -1,41 +1,62 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AdCard } from './AdCard';
+import { getAdsFor, type Ad } from './ads';
 import type { Bookable } from './booking';
 import {
   ALL_SPECIALISTS,
   DISCLAIMER,
-  FEATURED_DOCTOR,
   HOW_IT_WORKS,
   SPECIALIST_FILTERS,
   SPECIALISTS,
-  TESTS,
+  type Profile,
   type Test,
 } from './content';
 import { Button, Chips, COLORS, Grid, Page, Tag, ui, useIsWide } from './ui';
 
 type BookProps = { onBook: (doctor: Bookable) => void };
 
-function FeaturedDoctorAd({ onBook }: BookProps) {
-  const isWide = useIsWide();
+type AdProps = BookProps & {
+  profile: Profile;
+  ads: Ad[];
+  onAdView: (adId: number) => void;
+  onAdClick: (adId: number) => void;
+};
+
+// The owner's own card first, then the paid adverts for this page.
+function Adverts({ profile, ads, onBook, onAdView, onAdClick }: AdProps) {
   return (
-    <View style={[ui.card, ui.cardHighlight, isWide && styles.adWide]}>
-      <View style={[styles.adText, isWide && ui.flex]}>
-        <View style={ui.row}>
-          <Tag label="Reklama" />
-        </View>
-        <Text style={ui.heading}>{FEATURED_DOCTOR.name}</Text>
-        <Text style={ui.body}>{FEATURED_DOCTOR.role}</Text>
-        <Text style={ui.muted}>{FEATURED_DOCTOR.details}</Text>
-      </View>
-      <Button label="Qabulga yozilish" onPress={() => onBook(FEATURED_DOCTOR)} />
-    </View>
+    <>
+      <AdCard
+        advertiser={profile.name}
+        specialty={profile.role}
+        text={profile.details}
+        onBook={() => onBook(profile)}
+      />
+      {ads.map((ad) => (
+        <AdCard
+          key={ad.id}
+          advertiser={ad.advertiser}
+          specialty={`${ad.specialty}, ${ad.city}`}
+          text={ad.text}
+          phone={ad.phone}
+          onView={() => onAdView(ad.id)}
+          onBook={() => {
+            onAdClick(ad.id);
+            onBook({ id: `ad-${ad.id}`, name: ad.advertiser, role: ad.specialty });
+          }}
+        />
+      ))}
+    </>
   );
 }
 
-type HomeProps = BookProps & { onStart: (test: Test) => void };
+type HomeProps = AdProps & { tests: Test[]; onStart: (test: Test) => void };
 
-export function HomeScreen({ onStart, onBook }: HomeProps) {
+export function HomeScreen({ tests, onStart, ...adProps }: HomeProps) {
   const isWide = useIsWide();
+  const visibleTests = tests.filter((test) => !test.isHidden);
+  const firstTest = visibleTests.at(0);
   return (
     <Page wide>
       <View style={[styles.hero, isWide && styles.heroWide]}>
@@ -47,13 +68,15 @@ export function HomeScreen({ onStart, onBook }: HomeProps) {
             Qisqa testdan o'ting, psixiatr maslahati kerak yoki yo'qligi bo'yicha tavsiya oling va
             xohlasangiz javoblaringizni mutaxassisga yuboring.
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => onStart(TESTS[0])}
-            style={({ pressed }) => [styles.heroButton, pressed && ui.pressed]}
-          >
-            <Text style={ui.buttonText}>Kayfiyat testini boshlash</Text>
-          </Pressable>
+          {firstTest && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => onStart(firstTest)}
+              style={({ pressed }) => [styles.heroButton, pressed && ui.pressed]}
+            >
+              <Text style={ui.buttonText}>{firstTest.title}: testni boshlash</Text>
+            </Pressable>
+          )}
         </View>
         <View style={[styles.steps, isWide && styles.stepsWide]}>
           {HOW_IT_WORKS.map((item, index) => (
@@ -66,8 +89,9 @@ export function HomeScreen({ onStart, onBook }: HomeProps) {
       </View>
 
       <Text style={[ui.title, styles.section]}>Testni tanlang</Text>
+      {visibleTests.length === 0 && <Text style={ui.body}>Hozircha ochiq test yo'q.</Text>}
       <Grid>
-        {TESTS.map((test) => (
+        {visibleTests.map((test) => (
           <Pressable
             key={test.id}
             accessibilityRole="button"
@@ -82,13 +106,14 @@ export function HomeScreen({ onStart, onBook }: HomeProps) {
       </Grid>
 
       <Text style={[ui.title, styles.section]}>Mutaxassis qabuli</Text>
-      <FeaturedDoctorAd onBook={onBook} />
+      <Adverts {...adProps} ads={getAdsFor(adProps.ads, 'home')} />
       <Text style={ui.muted}>{DISCLAIMER}</Text>
     </Page>
   );
 }
 
-export function SpecialistsScreen({ onBook }: BookProps) {
+export function SpecialistsScreen(props: AdProps) {
+  const { onBook } = props;
   const [filter, setFilter] = useState(ALL_SPECIALISTS);
   const visible = SPECIALISTS.filter((item) => filter === ALL_SPECIALISTS || item.role === filter);
 
@@ -101,7 +126,7 @@ export function SpecialistsScreen({ onBook }: BookProps) {
         selected={filter}
         onSelect={setFilter}
       />
-      <FeaturedDoctorAd onBook={onBook} />
+      <Adverts {...props} ads={getAdsFor(props.ads, 'specialists')} />
       <Grid>
         {visible.map((item) => (
           <View key={item.id} style={[ui.card, ui.grow]}>
@@ -147,8 +172,6 @@ const styles = StyleSheet.create({
   stepNumber: { width: 22, fontSize: 16, lineHeight: 25, fontWeight: '700', color: COLORS.white },
   section: { marginTop: 20 },
   link: { fontSize: 15, fontWeight: '600', color: COLORS.primary },
-  adWide: { flexDirection: 'row', alignItems: 'center', gap: 32, padding: 28 },
-  adText: { gap: 6 },
   specialist: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   avatar: {
     width: 48,

@@ -9,7 +9,8 @@ Ruhiy salomatlik skriningi: **demo** ilova (Expo, React Native, TypeScript). Veb
 - 4 ta test: kayfiyat, xavotir, stress, farzandim uchun
 - AI savol tuzadi va maslahat beradi (ixtiyoriy). AI'siz tayyor savollar ishlaydi
 - Javoblarni psixiatr paneliga yuborish, tashxis bemorga ko'rinmaydi
-- Mutaxassislar, reyting, reklama va qabulga yozilish
+- Mutaxassislar, reyting va qabulga yozilish
+- Psixiatr paneli: statistika, arizalar, qabullar, test bo'limlari va savollar muharriri, reklama, profil
 - Barcha formalarda kiritish tekshiruvi va xato xabarlari
 
 Arizalar va qabullar faqat shu qurilmada saqlanadi, haqiqiy shifokorga bormaydi.
@@ -29,6 +30,17 @@ Telefonda: `npx expo start`, keyin QR kodni Expo Go bilan skanerlang.
 
 `EXPO_PUBLIC_` bilan boshlanadigan kalit tayyor sayt kodida ko'rinadi. Shuning uchun kalitli versiyani internetga joylamang: haqiqiy ilovada AI o'z serveringiz orqali chaqirilishi kerak.
 
+## Vaqtincha havola bilan ulashish
+
+Kompyuteringizdagi saytni boshqa odamga ko'rsatish uchun ikkita terminal oching:
+
+```
+npm run share
+cloudflared tunnel --url http://localhost:3000
+```
+
+Ikkinchi terminalda chiqqan `https://....trycloudflare.com` havolasini yuboring. Kalit sayt kodiga tushmaydi, AI so'rovlari kompyuteringiz orqali o'tadi. Havola terminallar ochiq turgandagina ishlaydi va har safar yangi bo'ladi.
+
 ## Tuzilishi
 
 | Fayl | Vazifasi |
@@ -42,7 +54,9 @@ Telefonda: `npx expo start`, keyin QR kodni Expo Go bilan skanerlang.
 | `src/ai.ts` | Groq AI so'rovlari |
 | `src/TestFlow.tsx`, `src/SendForm.tsx`, `src/AiCard.tsx` | Test, natija va yuborish |
 | `src/PatientScreens.tsx`, `src/BookingScreen.tsx`, `src/MyRequestsScreen.tsx` | Bemor ekranlari |
-| `src/DoctorPanel.tsx` | Psixiatr paneli |
+| `src/DoctorPanel.tsx`, `src/doctor/` | Psixiatr paneli va uning bo'limlari |
+| `src/ads.ts`, `src/AdCard.tsx` | Reklama |
+| `scripts/share.mjs` | Ulashish uchun lokal server |
 | `src/ErrorBoundary.tsx` | Kutilmagan xato ekrani |
 
 ## Haqiqiy mahsulotdan oldin almashtirish kerak

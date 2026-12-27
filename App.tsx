@@ -4,12 +4,13 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import type { Ad } from './src/ads';
 import type { Bookable, Booking } from './src/booking';
 import { BookingScreen } from './src/BookingScreen';
-import { APP_TITLE, FEATURED_DOCTOR, type Test } from './src/content';
-import { DoctorPanel } from './src/DoctorPanel';
+import { APP_TITLE, type Test } from './src/content';
+import { DoctorPanel, type DoctorActions } from './src/DoctorPanel';
 import { ErrorBoundary } from './src/ErrorBoundary';
-import { getNextId, type Review } from './src/logic';
+import { getNextId } from './src/logic';
 import { MyRequestsScreen } from './src/MyRequestsScreen';
 import { HomeScreen, SpecialistsScreen } from './src/PatientScreens';
 import { INITIAL_DATA, loadData, saveData, type SavedData } from './src/storage';
@@ -70,6 +71,16 @@ function Main() {
   }
   const { cases, bookings } = data;
 
+  // Always works on the latest data, so several changes in a row cannot overwrite each other.
+  const update = (change: (current: SavedData) => Partial<SavedData>) => {
+    setData((current) => current && { ...current, ...change(current) });
+  };
+  const updateAd = (adId: number, change: (ad: Ad) => Partial<Ad>) => {
+    update(({ ads }) => ({
+      ads: ads.map((ad) => (ad.id === adId ? { ...ad, ...change(ad) } : ad)),
+    }));
+  };
+
   const openTab = (next: Tab) => {
     setActiveTest(null);
     setBookingDoctor(null);
@@ -77,24 +88,65 @@ function Main() {
   };
 
   const submitCase = (submission: Submission) => {
-    setData({ ...data, cases: [...cases, { ...submission, id: getNextId(cases), isMine: true }] });
+    update((current) => ({
+      cases: [...current.cases, { ...submission, id: getNextId(current.cases), isMine: true }],
+    }));
     openTab('requests');
   };
 
-  const saveReview = (caseId: number, review: Review) => {
-    setData({
-      ...data,
-      cases: cases.map((item) => (item.id === caseId ? { ...item, review } : item)),
-    });
-  };
-
   const addBooking = (booking: Omit<Booking, 'id'>) => {
-    setData({ ...data, bookings: [...bookings, { ...booking, id: getNextId(bookings) }] });
+    update((current) => ({
+      bookings: [...current.bookings, { ...booking, id: getNextId(current.bookings) }],
+    }));
     openTab('requests');
   };
 
   const cancelBooking = (bookingId: number) => {
-    setData({ ...data, bookings: bookings.filter((item) => item.id !== bookingId) });
+    update((current) => ({ bookings: current.bookings.filter((item) => item.id !== bookingId) }));
+  };
+
+  // Removes only what this patient entered; the psychiatrist's tests and adverts stay.
+  const deletePatientData = () => {
+    update((current) => ({ cases: current.cases.filter((item) => !item.isMine), bookings: [] }));
+  };
+
+  const doctorActions: DoctorActions = {
+    saveReview: (caseId, review) =>
+      update((current) => ({
+        cases: current.cases.map((item) => (item.id === caseId ? { ...item, review } : item)),
+      })),
+    saveTest: (test) =>
+      update(({ tests }) => ({
+        tests: tests.some((item) => item.id === test.id)
+          ? tests.map((item) => (item.id === test.id ? test : item))
+          : [...tests, test],
+      })),
+    deleteTest: (testId) =>
+      update(({ tests }) => ({ tests: tests.filter((item) => item.id !== testId) })),
+    saveAd: (draft, adId) => {
+      if (adId !== null) updateAd(adId, () => draft);
+      else {
+        update(({ ads }) => ({
+          ads: [...ads, { ...draft, id: getNextId(ads), isActive: true, views: 0, clicks: 0 }],
+        }));
+      }
+    },
+    toggleAd: (adId) => updateAd(adId, (ad) => ({ isActive: !ad.isActive })),
+    deleteAd: (adId) => update(({ ads }) => ({ ads: ads.filter((ad) => ad.id !== adId) })),
+    saveProfile: (profile) => update(() => ({ profile })),
+    resetAll: () => {
+      setActiveTest(null);
+      setBookingDoctor(null);
+      setData(INITIAL_DATA);
+    },
+  };
+
+  const adProps = {
+    profile: data.profile,
+    ads: data.ads,
+    onBook: setBookingDoctor,
+    onAdView: (adId: number) => updateAd(adId, (ad) => ({ views: ad.views + 1 })),
+    onAdClick: (adId: number) => updateAd(adId, (ad) => ({ clicks: ad.clicks + 1 })),
   };
 
   const renderPatient = () => {
@@ -117,18 +169,18 @@ function Main() {
         />
       );
     }
-    if (tab === 'specialists') return <SpecialistsScreen onBook={setBookingDoctor} />;
+    if (tab === 'specialists') return <SpecialistsScreen {...adProps} />;
     if (tab === 'requests') {
       return (
         <MyRequestsScreen
           cases={cases.filter((item) => item.isMine).reverse()}
           bookings={bookings}
           onCancelBooking={cancelBooking}
-          onDeleteAll={() => setData(INITIAL_DATA)}
+          onDeleteAll={deletePatientData}
         />
       );
     }
-    return <HomeScreen onStart={setActiveTest} onBook={setBookingDoctor} />;
+    return <HomeScreen {...adProps} tests={data.tests} onStart={setActiveTest} />;
   };
 
   const tabButtons = TABS.map((item) => {
@@ -184,11 +236,7 @@ function Main() {
       {role === 'patient' ? (
         renderPatient()
       ) : (
-        <DoctorPanel
-          cases={cases}
-          bookings={bookings.filter((item) => item.doctorId === FEATURED_DOCTOR.id)}
-          onReview={saveReview}
-        />
+        <DoctorPanel data={data} actions={doctorActions} />
       )}
 
       {!isWide && role === 'patient' && !activeTest && !bookingDoctor && (

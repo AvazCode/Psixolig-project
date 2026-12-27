@@ -3,7 +3,9 @@ import { ANSWER_OPTIONS, type Question, type Test } from './content';
 // DEMO ONLY: an EXPO_PUBLIC_ key is readable by anyone who has the built app.
 // A real product must call the AI from its own server.
 const API_KEY = process.env.EXPO_PUBLIC_GROQ_API_KEY;
-const API_URL = 'https://api.groq.com/openai/v1/chat/completions';
+// Set when the site is shared through scripts/share.mjs, which keeps the key on the server.
+const PROXY_URL = process.env.EXPO_PUBLIC_AI_PROXY_URL;
+const API_URL = PROXY_URL || 'https://api.groq.com/openai/v1/chat/completions';
 const MODEL = 'openai/gpt-oss-120b';
 const TIMEOUT_MS = 20000;
 const MAX_TIPS = 3;
@@ -48,7 +50,7 @@ function describeStatus(status: number): string {
   return 'AI xizmatida nosozlik bor.';
 }
 
-export const isAiConfigured = Boolean(API_KEY);
+export const isAiConfigured = Boolean(PROXY_URL || API_KEY);
 
 // Models mix several apostrophe and hyphen characters; keep the text consistent.
 function cleanText(value: unknown): string {
@@ -73,7 +75,10 @@ async function askForJson({ system, user, temperature, effort, maxTokens }: Json
     try {
       response = await fetch(API_URL, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(PROXY_URL ? {} : { Authorization: `Bearer ${API_KEY}` }),
+        },
         body: JSON.stringify({
           model: MODEL,
           temperature,
@@ -105,16 +110,17 @@ async function askForJson({ system, user, temperature, effort, maxTokens }: Json
 
 // Retries once if the questions break a rule. Network and rate limit errors are not retried,
 // because the free Groq plan allows few requests per day.
-export async function generateQuestions(test: Test): Promise<Question[]> {
-  const questions = (await requestQuestions(test)) ?? (await requestQuestions(test));
+export async function generateQuestions(
+  test: Test,
+  count = test.questions.length,
+): Promise<Question[]> {
+  const questions = (await requestQuestions(test, count)) ?? (await requestQuestions(test, count));
   if (!questions) throw new AiError('AI yaroqli savol tuza olmadi.');
   return questions;
 }
 
-// Returns null unless there are exactly as many usable questions as in the built-in test,
-// because the score thresholds depend on that number.
-async function requestQuestions(test: Test): Promise<Question[] | null> {
-  const count = test.questions.length;
+// Returns null unless there are exactly `count` usable questions.
+async function requestQuestions(test: Test, count: number): Promise<Question[] | null> {
   const audience = test.isAboutChild
     ? 'Ota-ona farzandi haqida javob beradi. Savollarda "farzandingiz" deb yoz.'
     : "Kattalar o'zi haqida javob beradi.";
