@@ -2,15 +2,30 @@
 
 ## Har kim o'z kalitini ulaydi (tavsiya etiladi)
 
-Bosh sahifadagi **AI yordamchi** kartasini oching va ko'rsatilgan qadamlar bo'yicha Groq kalitini saqlang. `.env` fayl kerak emas.
+**AI qo'shish** bo'limini oching, xizmatni tanlang, kalitni qo'ying va **Tekshirish va ulash**ni bosing. `.env` fayl kerak emas.
 
-- Kalit saqlashdan oldin Groq'da tekshiriladi.
-- Telefonda u shifrlangan holda (SecureStore), brauzerda shu brauzer xotirasida shifrlanmasdan saqlanadi. Umumiy kompyuterda ishdan keyin **Kalitni o'chirish**ni bosing.
-- Bu kalit bilan so'rovlar to'g'ridan-to'g'ri Groq'ga ketadi va `.env.local`dagi kalitdan ustun turadi.
+| Xizmat                                                                                                  | Kalit qanday boshlanadi |
+| ------------------------------------------------------------------------------------------------------- | ----------------------- |
+| [Groq](https://console.groq.com/keys)                                                                   | `gsk_`                  |
+| [Google Gemini](https://aistudio.google.com/apikey)                                                     | `AIza` yoki `AQ.`       |
+| [OpenAI](https://platform.openai.com/api-keys)                                                          | `sk-proj-`              |
+| [Claude](https://platform.claude.com/settings/keys)                                                     | `sk-ant-`               |
+| [OpenRouter](https://openrouter.ai/keys)                                                                | `sk-or-`                |
+| [DeepSeek](https://platform.deepseek.com/api_keys)                                                      | `sk-`                   |
+| [Mistral](https://console.mistral.ai/api-keys)                                                          | har xil                 |
+| [Grok (xAI)](https://console.x.ai)                                                                      | `xai-`                  |
+| Boshqa AI: OpenAI formatidagi istalgan xizmat. Manzilini yozasiz, masalan `https://api.together.xyz/v1` | har xil                 |
+
+- Kalit qo'yilganda xizmat ko'pincha o'zi aniqlanadi. Ulashdan oldin kalit o'sha xizmatda tekshiriladi.
+- Model o'zi tanlanadi, uni **Modelni almashtirish**da o'zgartirish mumkin. **Sinab ko'rish** AI'ga qisqa savol yuboradi.
+- Telefonda kalit shifrlangan holda (SecureStore), brauzerda shu brauzer xotirasida shifrlanmasdan saqlanadi. Umumiy kompyuterda ishdan keyin **Kalitni o'chirish**ni bosing.
+- So'rovlar to'g'ridan-to'g'ri tanlangan xizmatga ketadi. Bu kalit `.env.local`dagidan ustun turadi.
+- Test javoblari ism va yoshsiz yuboriladi. Gemini'ning bepul tarifida Google bu matnlardan mahsulotlarini yaxshilash uchun foydalanadi.
+- `http://` manzil faqat o'z kompyuteringiz yoki uy tarmog'i uchun qabul qilinadi.
 
 Ilovani boshqalarga bersangiz va ular sizning kalitingizni ishlatishini istamasangiz, `.env.local` yaratmang.
 
-## Hamma uchun bitta kalit (ixtiyoriy)
+## Hamma uchun bitta Groq kaliti (ixtiyoriy)
 
 1. [Groq Console](https://console.groq.com/keys)da kalit oling.
 2. `.env.example` faylidan nusxa olib, `.env.local` deb nomlang.

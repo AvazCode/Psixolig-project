@@ -35,7 +35,7 @@ Sayt http://localhost:8081 manzilida ochiladi. AI kalitisiz ham ishlaydi.
 **Bemor**
 
 - 4 ta test, natija izohi va javoblar diagrammasi
-- AI tuzgan savollar va maslahat (ixtiyoriy)
+- AI tuzgan savollar va maslahat (ixtiyoriy). **AI qo'shish** bo'limida Groq, Gemini, OpenAI, Claude, OpenRouter, DeepSeek, Mistral, Grok yoki boshqa AI kaliti ulanadi
 - Mutaxassislarni qidirish, saralash, saqlab qo'yish va bugun bo'shlarini topish
 - Ikki haftalik kalendarda bo'sh vaqtni tanlash, qabulni ko'chirish yoki bekor qilish
 - Kayfiyat kundaligi, kunlik vazifalar, yutuqlar, nafas mashqi, 5-4-3-2-1 mashqi, o'yin va maqolalar

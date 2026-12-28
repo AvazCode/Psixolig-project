@@ -175,11 +175,12 @@ type FieldProps = {
   keyboard?: KeyboardTypeOptions;
   placeholder?: string;
   maxLength?: number;
-  secret?: boolean; // hides the text and keeps the keyboard from learning or changing it
+  isCode?: boolean; // a key, address or name that the keyboard must not correct
+  isSecret?: boolean; // hides the text
 };
 
 export function Field(props: FieldProps) {
-  const { label, value, onChange, error = null, multiline = false, secret = false } = props;
+  const { label, value, onChange, error = null, multiline = false } = props;
   return (
     <View style={ui.field}>
       <Text style={ui.muted}>{label}</Text>
@@ -192,8 +193,8 @@ export function Field(props: FieldProps) {
         placeholder={props.placeholder}
         placeholderTextColor={COLORS.muted}
         maxLength={props.maxLength}
-        secureTextEntry={secret}
-        {...(secret && { autoCapitalize: 'none', autoCorrect: false, autoComplete: 'off' })}
+        secureTextEntry={props.isSecret}
+        {...(props.isCode && { autoCapitalize: 'none', autoCorrect: false, autoComplete: 'off' })}
         style={[ui.input, multiline && ui.inputMultiline, error !== null && ui.inputInvalid]}
       />
       <FormError message={error} />

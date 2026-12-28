@@ -1,15 +1,31 @@
-import { getAiKey, useAiKey } from './aiKey';
+import { getOwnConnection, useOwnConnection } from './aiConnection';
+import {
+  buildChatRequest,
+  buildKeyRequest,
+  buildModelsRequest,
+  extractJson,
+  getServiceName,
+  readModels,
+  readReply,
+  type Connection,
+  type HttpRequest,
+  type Prompt,
+} from './aiProviders';
 import { ANSWER_OPTIONS, type Question, type Test } from './content';
 
-// Users connect their own key in the app (see aiKey.ts). The two values below are optional and
-// make the AI work for everyone at the expense of one key.
+// Users connect an AI of their own in the app (see aiConnection.ts). The two values below are
+// optional and make the AI work for everyone at the expense of one Groq key.
 // DEMO ONLY: an EXPO_PUBLIC_ key is readable by anyone who has the built app.
 const SHARED_KEY = process.env.EXPO_PUBLIC_GROQ_API_KEY;
 // Set when the site is shared through scripts/share.mjs, which keeps the key on the server.
 const PROXY_URL = process.env.EXPO_PUBLIC_AI_PROXY_URL;
-const GROQ_URL = 'https://api.groq.com/openai/v1';
-const MODEL = 'openai/gpt-oss-120b';
-const TIMEOUT_MS = 20000;
+const SHARED_CONNECTION: Connection = {
+  providerId: 'groq',
+  key: SHARED_KEY ?? '',
+  model: 'openai/gpt-oss-120b',
+  baseUrl: '',
+};
+const TIMEOUT_MS = 60_000; // models that think before answering can take half a minute
 const MAX_TIPS = 3;
 
 // These would clash with the frequency-based answer options.
@@ -46,26 +62,33 @@ export function getAiErrorMessage(error: unknown): string {
   return error instanceof AiError ? error.message : 'AI javobida xato chiqdi.';
 }
 
-function describeStatus(status: number): string {
-  if (status === 429) return 'AI limiti vaqtincha tugadi. Birozdan keyin urining.';
-  if (status === 401)
-    return "AI kaliti noto'g'ri yoki o'chirilgan. Uni AI sozlamalarida tekshiring.";
-  if (status === 403)
-    return "Groq ulanishga ruxsat bermadi. VPN yoqilgan bo'lsa, o'chirib ko'ring.";
-  return 'AI xizmatida nosozlik bor.';
+function describeStatus(status: number, name: string): string {
+  switch (status) {
+    case 400:
+    case 422:
+      return `${name} so'rovni qabul qilmadi. Kalitni tekshiring yoki boshqa model tanlang.`;
+    case 401:
+      return `${name} kaliti noto'g'ri yoki o'chirilgan.`;
+    case 402:
+      return `${name} hisobida mablag' yetarli emas.`;
+    case 403:
+      return `${name} ruxsat bermadi. Kalit huquqlarini tekshiring, VPN yoqilgan bo'lsa, o'chirib ko'ring.`;
+    case 404:
+      return `${name} bu modelni yoki manzilni topmadi. Boshqa model tanlang.`;
+    case 429:
+      return `${name} limiti yoki hisobdagi mablag' tugadi. Birozdan keyin urining.`;
+    default:
+      return `${name} xizmatida nosozlik bor. Birozdan keyin urining.`;
+  }
 }
 
 export const hasSharedAi = Boolean(PROXY_URL || SHARED_KEY);
 
-export function useIsAiConfigured(): boolean {
-  return useAiKey() !== null || hasSharedAi;
-}
-
-// The user's own key always comes first, so the shared one is not spent on them.
-function getConnection(): { url: string; key?: string } {
-  const ownKey = getAiKey();
-  if (!ownKey && PROXY_URL) return { url: PROXY_URL };
-  return { url: `${GROQ_URL}/chat/completions`, key: ownKey ?? SHARED_KEY };
+// The name of the service that gets the answers, or null when no AI is connected.
+export function useAiName(): string | null {
+  const own = useOwnConnection();
+  if (own) return getServiceName(own);
+  return hasSharedAi ? getServiceName(SHARED_CONNECTION) : null;
 }
 
 // Models mix several apostrophe and hyphen characters; keep the text consistent.
@@ -77,67 +100,97 @@ function cleanText(value: unknown): string {
     .trim();
 }
 
-type JsonRequest = {
-  system: string;
-  user: string;
-  temperature: number;
-  effort: 'low' | 'medium';
-  maxTokens: number;
-};
+class HttpError extends AiError {
+  status: number;
 
-async function fetchJson(url: string, key: string | undefined, body?: object) {
+  constructor(status: number, name: string) {
+    super(describeStatus(status, name));
+    this.status = status;
+  }
+}
+
+async function send({ url, headers, body }: HttpRequest, name: string): Promise<unknown> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   try {
-    let response: Response;
-    try {
-      response = await fetch(url, {
-        method: body ? 'POST' : 'GET',
-        headers: {
-          ...(body && { 'Content-Type': 'application/json' }),
-          ...(key && { Authorization: `Bearer ${key}` }),
-        },
-        body: body && JSON.stringify(body),
-        signal: controller.signal,
-      });
-    } catch {
-      throw new AiError(
-        controller.signal.aborted
-          ? 'AI juda sekin javob berdi.'
-          : "AI'ga ulanib bo'lmadi. Internetni tekshiring.",
-      );
-    }
-    if (!response.ok) throw new AiError(describeStatus(response.status));
+    const response = await fetch(url, {
+      method: body ? 'POST' : 'GET',
+      headers,
+      body: body && JSON.stringify(body),
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new HttpError(response.status, name);
     return await response.json();
+  } catch (reason) {
+    if (reason instanceof AiError) throw reason;
+    if (controller.signal.aborted) throw new AiError(`${name} juda sekin javob berdi.`);
+    if (reason instanceof SyntaxError) throw new AiError(`${name} tushunarsiz javob berdi.`);
+    throw new AiError(`${name} bilan bog'lanib bo'lmadi. Internet va manzilni tekshiring.`);
   } finally {
     clearTimeout(timer);
   }
 }
 
-// Throws an AiError unless Groq accepts the key. Listing the models spends no tokens.
-export async function checkAiKey(key: string): Promise<void> {
-  await fetchJson(`${GROQ_URL}/models`, key);
+// Throws an AiError unless the service accepts the key. Listing the models spends no tokens.
+export async function fetchModels(connection: Connection): Promise<string[]> {
+  const name = getServiceName(connection);
+  const keyRequest = buildKeyRequest(connection);
+  try {
+    if (keyRequest) await send(keyRequest, name);
+    return readModels(await send(buildModelsRequest(connection), name));
+  } catch (reason) {
+    // Google and xAI answer a wrong key with 400; nothing else in these requests can be wrong.
+    if (reason instanceof HttpError && reason.status === 400) throw new HttpError(401, name);
+    throw reason;
+  }
 }
 
-async function askForJson({ system, user, temperature, effort, maxTokens }: JsonRequest) {
-  const { url, key } = getConnection();
-  const data = await fetchJson(url, key, {
-    model: MODEL,
-    temperature,
-    reasoning_effort: effort,
-    max_completion_tokens: maxTokens,
-    response_format: { type: 'json_object' },
-    messages: [
-      { role: 'system', content: system },
-      { role: 'user', content: user },
-    ],
+async function ask(connection: Connection, prompt: Prompt, url?: string) {
+  const name = getServiceName(connection);
+  const request = (isPlain: boolean) => {
+    const built = buildChatRequest(connection, prompt, isPlain);
+    return send(url ? { ...built, url } : built, name);
+  };
+
+  let data: unknown;
+  try {
+    data = await request(false);
+  } catch (reason) {
+    // The model may not know one of the optional settings, so it is asked once without them.
+    const isRefused = reason instanceof HttpError && [400, 422].includes(reason.status);
+    if (!isRefused) throw reason;
+    data = await request(true);
+  }
+
+  const reply = readReply(data);
+  if (reply === '') throw new AiError(`${name} javob bermadi. Boshqa model tanlab ko'ring.`);
+  const result = extractJson(reply);
+  if (!result) throw new AiError(`${name} tushunarsiz javob berdi. Qayta urining.`);
+  return result;
+}
+
+// The user's own AI always comes first, so the shared key is not spent on them.
+function askForJson(prompt: Prompt) {
+  const own = getOwnConnection();
+  if (own) return ask(own, prompt);
+  return ask(SHARED_CONNECTION, prompt, PROXY_URL || undefined);
+}
+
+// A key can be valid while the account has no money or the model does not suit the app, so this
+// asks a real, very short question.
+export async function testConnection(connection: Connection): Promise<void> {
+  await ask(connection, {
+    system: 'Faqat JSON qaytar: {"ok":true}',
+    user: 'Ulanishni tekshirish.',
+    temperature: 0,
+    effort: 'low',
+    maxTokens: 500,
   });
-  return JSON.parse(data.choices[0].message.content);
 }
 
 // Retries once if the questions break a rule. Network and rate limit errors are not retried,
-// because the free Groq plan allows few requests per day.
+// because free plans allow few requests per day.
 export async function generateQuestions(
   test: Test,
   count = test.questions.length,

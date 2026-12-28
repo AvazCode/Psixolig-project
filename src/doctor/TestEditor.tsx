@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { AiSettings } from '../components/AiSettings';
-import { generateQuestions, getAiErrorMessage, useIsAiConfigured } from '../core/ai';
+import { generateQuestions, getAiErrorMessage, useAiName } from '../core/ai';
 import {
   ADULT_CRISIS_QUESTION,
   ANSWER_OPTIONS,
@@ -34,7 +34,7 @@ function createRow(question: Question = { text: '', topic: '' }): Row {
 }
 
 export function TestEditor({ test, otherTitles, onBack, onSave }: Props) {
-  const isAiConfigured = useIsAiConfigured();
+  const isAiConfigured = useAiName() !== null;
   const [isAiSettingsOpen, setIsAiSettingsOpen] = useState(false);
   const [title, setTitle] = useState(test?.title ?? '');
   const [description, setDescription] = useState(test?.description ?? '');

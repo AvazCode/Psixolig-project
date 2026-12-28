@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { AiSettings } from '../components/AiSettings';
-import { generateQuestions, getAiErrorMessage, useIsAiConfigured, type Advice } from '../core/ai';
+import { generateQuestions, getAiErrorMessage, useAiName, type Advice } from '../core/ai';
 import { AiCard } from './AiCard';
 import { AnswerOverview } from './AnswerOverview';
 import { ANSWER_OPTIONS, DISCLAIMER, RECOMMENDATION_LEVELS, type Test } from '../core/content';
@@ -20,7 +20,7 @@ type Props = {
 type Stage = 'intro' | 'aiSettings' | 'questions' | 'result' | 'send';
 
 export function TestFlow({ baseTest, onExit, onFindSpecialist, onSubmit }: Props) {
-  const isAiConfigured = useIsAiConfigured();
+  const aiName = useAiName();
   const [stage, setStage] = useState<Stage>('intro');
   const [test, setTest] = useState(baseTest);
   const [usesAi, setUsesAi] = useState(false);
@@ -91,24 +91,24 @@ export function TestFlow({ baseTest, onExit, onFindSpecialist, onSubmit }: Props
         <Text style={ui.eyebrow}>{totalSteps} TA SAVOL</Text>
         <Text style={ui.title}>{baseTest.title}</Text>
         <Text style={ui.body}>{baseTest.description}.</Text>
-        {!isAiConfigured && (
+        {aiName === null && (
           <View style={[ui.card, ui.cardHighlight]}>
             <Text style={ui.heading}>AI bilan</Text>
             <Text style={ui.body}>
               AI savollarni siz uchun yangidan tuzadi va shaxsiy maslahat beradi. Buning uchun avval
-              o'z kalitingizni ulang.
+              istalgan AI xizmatining kalitini ulang.
             </Text>
             <Button label="AI'ni ulash" onPress={openAiSettings} />
           </View>
         )}
-        {isAiConfigured && (
+        {aiName !== null && (
           <View style={[ui.card, ui.cardHighlight]}>
             <Text style={ui.heading}>AI bilan</Text>
             <Text style={ui.body}>
               Savollarni AI siz uchun yangidan tuzadi va oxirida shaxsiy maslahat beradi.
             </Text>
             <Text style={ui.muted}>
-              Javoblaringiz ism va yoshsiz Groq AI xizmatiga yuboriladi. Oxirgi xavfsizlik savoliga
+              Javoblaringiz ism va yoshsiz {aiName} xizmatiga yuboriladi. Oxirgi xavfsizlik savoliga
               bergan javobingiz yuborilmaydi.
             </Text>
             {aiError !== null && (

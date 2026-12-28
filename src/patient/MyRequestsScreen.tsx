@@ -8,6 +8,7 @@ type Props = {
   cases: PatientCase[];
   bookings: Booking[];
   now: Date;
+  hasOtherData: boolean; // saved specialists, moods or finished tasks
   canMove: (booking: Booking) => boolean;
   onMoveBooking: (booking: Booking) => void;
   onCancelBooking: (bookingId: number) => void;
@@ -16,7 +17,8 @@ type Props = {
 
 // Shows the psychiatrist's advice only. The diagnosis is deliberately never rendered here.
 export function MyRequestsScreen(props: Props) {
-  const { cases, bookings, now, canMove, onMoveBooking, onCancelBooking, onDeleteAll } = props;
+  const { cases, bookings, now, hasOtherData, canMove } = props;
+  const { onMoveBooking, onCancelBooking, onDeleteAll } = props;
   const { upcoming, past } = splitByTime(bookings, now);
   const isEmpty = cases.length === 0 && bookings.length === 0;
 
@@ -61,7 +63,7 @@ export function MyRequestsScreen(props: Props) {
         </View>
       ))}
       {past.map(renderVisit)}
-      {!isEmpty && (
+      {(!isEmpty || hasOtherData) && (
         <ConfirmButton
           label="Barcha ma'lumotlarimni o'chirish"
           confirmLabel="Ha, hammasini o'chirish"

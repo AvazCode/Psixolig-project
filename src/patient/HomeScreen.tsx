@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { COLORS, Grid, Page, ui, useIsWide } from '../components/ui';
 import { getAdsFor } from '../core/ads';
-import { useIsAiConfigured } from '../core/ai';
+import { useAiName } from '../core/ai';
 import { FAQ } from '../core/articles';
 import type { Booking } from '../core/booking';
 import { APP_TITLE, CRISIS_MESSAGE, DISCLAIMER, HOW_IT_WORKS, type Test } from '../core/content';
@@ -50,7 +50,7 @@ export function HomeScreen(props: HomeProps) {
     ...advertsProps
   } = props;
   const isWide = useIsWide();
-  const isAiConfigured = useIsAiConfigured();
+  const aiName = useAiName();
   const visibleTests = tests.filter((test) => !test.isHidden);
   const firstTest = visibleTests.at(0);
   return (
@@ -109,13 +109,13 @@ export function HomeScreen(props: HomeProps) {
         onPress={onOpenAiSettings}
         style={({ pressed }) => [ui.card, ui.cardHighlight, pressed && ui.pressed]}
       >
-        <Text style={ui.heading}>
-          {isAiConfigured ? 'AI yordamchi ulangan' : 'AI yordamchi ulanmagan'}
-        </Text>
+        <Text style={ui.heading}>{aiName ? `AI yordamchi ulangan: ${aiName}` : "AI qo'shish"}</Text>
         <Text style={ui.body}>
-          AI test savollarini siz uchun yangidan tuzadi va shaxsiy maslahat beradi.
+          {aiName
+            ? 'AI test savollarini siz uchun yangidan tuzadi va shaxsiy maslahat beradi.'
+            : 'Groq, Gemini, ChatGPT, Claude yoki boshqa AI kalitini ulang: u savollarni siz uchun tuzadi va shaxsiy maslahat beradi.'}
         </Text>
-        <Text style={ui.link}>{isAiConfigured ? 'AI sozlamalari →' : "AI'ni ulash →"}</Text>
+        <Text style={ui.link}>{aiName ? 'AI sozlamalari →' : 'Kalitni ulash →'}</Text>
       </Pressable>
 
       <Text style={[ui.title, styles.section]}>O'zingizga g'amxo'rlik</Text>

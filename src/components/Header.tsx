@@ -3,7 +3,7 @@ import { APP_TITLE } from '../core/content';
 import { BOTTOM_INSET, COLORS, PAGE_WIDTH, TOP_INSET, ui } from './ui';
 
 export type Role = 'patient' | 'doctor';
-export type Tab = 'home' | 'wellness' | 'specialists' | 'requests';
+export type Tab = 'home' | 'wellness' | 'specialists' | 'requests' | 'ai';
 
 const ROLES: { id: Role; label: string }[] = [
   { id: 'patient', label: 'Bemor' },
@@ -15,6 +15,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'wellness', label: 'Foydali' },
   { id: 'specialists', label: 'Mutaxassislar' },
   { id: 'requests', label: 'Arizalarim' },
+  { id: 'ai', label: "AI qo'shish" },
 ];
 
 type TabsProps = { tab: Tab; onOpenTab: (tab: Tab) => void };
@@ -30,7 +31,16 @@ function TabButtons({ tab, onOpenTab, isInHeader }: TabsProps & { isInHeader: bo
         onPress={() => onOpenTab(item.id)}
         style={[isInHeader ? styles.navItem : styles.tab, isActive && styles.tabActive]}
       >
-        <Text style={[styles.tabText, isActive && styles.tabTextActive]}>{item.label}</Text>
+        <Text
+          numberOfLines={1}
+          style={[
+            styles.tabText,
+            !isInHeader && styles.tabTextSmall,
+            isActive && styles.tabTextActive,
+          ]}
+        >
+          {item.label}
+        </Text>
       </Pressable>
     );
   });
@@ -120,16 +130,25 @@ const styles = StyleSheet.create({
   roleTextActive: { color: COLORS.white },
   tabs: {
     flexDirection: 'row',
-    gap: 4,
+    gap: 2,
     paddingTop: 8,
-    paddingHorizontal: 8,
+    paddingHorizontal: 4,
     paddingBottom: BOTTOM_INSET,
     borderTopWidth: 1,
     borderColor: COLORS.border,
     backgroundColor: COLORS.card,
   },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 10 },
+  // As wide as its label needs: with equal widths the longest one does not fit on small phones.
+  tab: {
+    flexGrow: 1,
+    flexShrink: 1,
+    alignItems: 'center',
+    paddingVertical: 11,
+    paddingHorizontal: 2,
+    borderRadius: 10,
+  },
   tabActive: { backgroundColor: COLORS.primaryLight },
   tabText: { fontSize: 13, fontWeight: '600', color: COLORS.muted },
+  tabTextSmall: { fontSize: 12 },
   tabTextActive: { color: COLORS.primary },
 });

@@ -41,8 +41,7 @@ function Main() {
   };
 
   // Fallback for screens without a back button of their own: return to the home page.
-  const isInnerPage = Boolean(route.test || route.booking || route.isAiSettings);
-  const isHome = role === 'patient' && route.tab === 'home' && !isInnerPage;
+  const isHome = role === 'patient' && route.tab === 'home' && !route.test && !route.booking;
   useBack(isHome ? null : openHome, BACK_LEVEL.app);
 
   if (!data) {

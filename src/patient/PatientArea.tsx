@@ -20,7 +20,6 @@ export type Route = {
   specialty?: string;
   test?: Test;
   booking?: BookingRequest;
-  isAiSettings?: boolean;
 };
 
 type Props = {
@@ -41,12 +40,9 @@ export function PatientArea(props: Props) {
   const myCases = data.cases.filter((item) => item.isMine);
 
   const openBooking = (booking: BookingRequest) => onChangeRoute({ ...route, booking });
-  const closeInnerPage = () =>
-    onChangeRoute({ ...route, test: undefined, booking: undefined, isAiSettings: false });
+  const closeInnerPage = () => onChangeRoute({ ...route, test: undefined, booking: undefined });
   const openHome = () => onOpenRoute({ tab: 'home' });
   const openRequests = () => onOpenRoute({ tab: 'requests' });
-
-  if (route.isAiSettings) return <AiSettings onBack={closeInnerPage} />;
 
   if (route.test) {
     const specialty = route.test.isAboutChild ? CHILD_SPECIALIST : ALL_SPECIALISTS;
@@ -93,7 +89,7 @@ export function PatientArea(props: Props) {
           now={now}
           onStart={(test) => onChangeRoute({ ...route, test })}
           onOpenVisits={openRequests}
-          onOpenAiSettings={() => onChangeRoute({ ...route, isAiSettings: true })}
+          onOpenAiSettings={() => onOpenRoute({ tab: 'ai' })}
           onOpenWellness={(wellnessSection) => onOpenRoute({ tab: 'wellness', wellnessSection })}
         />
       );
@@ -132,6 +128,9 @@ export function PatientArea(props: Props) {
           cases={[...myCases].reverse()}
           bookings={bookings}
           now={now}
+          hasOtherData={[data.favourites, data.moods, data.doneTasks].some(
+            (item) => Object.keys(item).length > 0,
+          )}
           canMove={(booking) => findBookable(booking.doctorId, data) !== null}
           onMoveBooking={(booking) =>
             openBooking({ doctorId: booking.doctorId, movedBookingId: booking.id })
@@ -140,5 +139,7 @@ export function PatientArea(props: Props) {
           onDeleteAll={actions.deletePatientData}
         />
       );
+    case 'ai':
+      return <AiSettings />;
   }
 }

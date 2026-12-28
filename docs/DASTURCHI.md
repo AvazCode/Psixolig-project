@@ -11,32 +11,34 @@
 | `src/wellness/`   | "Foydali" bo'limi                                                      |
 | `src/doctor/`     | Psixiatr paneli                                                        |
 | `scripts/`        | Ulashish, telefon va kalit tekshiruvi                                  |
-| `tests/`          | Jadval mantig'i testlari                                               |
+| `tests/`          | Jadval va AI ulanishi testlari                                         |
 
 `src/core/` ichidagi asosiy fayllar:
 
-| Fayl            | Vazifasi                                                         |
-| --------------- | ---------------------------------------------------------------- |
-| `useAppData.ts` | Barcha ma'lumot va uni o'zgartiradigan amallar                   |
-| `storage.ts`    | Qurilmaga yozish va o'qish. Buzilgan yozuvlar tashlab yuboriladi |
-| `schedule.ts`   | Ish vaqti va bo'sh vaqtlar                                       |
-| `booking.ts`    | Qabullar                                                         |
-| `logic.ts`      | Ball va tavsiya                                                  |
-| `validation.ts` | Kiritilgan ma'lumotni tekshirish                                 |
-| `ai.ts`         | Groq so'rovlari                                                  |
-| `aiKey.ts`      | Foydalanuvchining o'z Groq kalitini saqlash                      |
-| `back.ts`       | Brauzer va Android "orqaga" tugmasi                              |
+| Fayl              | Vazifasi                                                         |
+| ----------------- | ---------------------------------------------------------------- |
+| `useAppData.ts`   | Barcha ma'lumot va uni o'zgartiradigan amallar                   |
+| `storage.ts`      | Qurilmaga yozish va o'qish. Buzilgan yozuvlar tashlab yuboriladi |
+| `schedule.ts`     | Ish vaqti va bo'sh vaqtlar                                       |
+| `booking.ts`      | Qabullar                                                         |
+| `logic.ts`        | Ball va tavsiya                                                  |
+| `validation.ts`   | Kiritilgan ma'lumotni tekshirish                                 |
+| `ai.ts`           | AI so'rovlari: savollar va maslahat                              |
+| `aiProviders.ts`  | AI xizmatlari ro'yxati va har birining so'rov formati            |
+| `aiConnection.ts` | Foydalanuvchi ulagan AI va kalitni saqlash                       |
+| `back.ts`         | Brauzer va Android "orqaga" tugmasi                              |
 
 ## Nimani qayerda o'zgartirish kerak
 
-| Nima                                         | Qayerda                           |
-| -------------------------------------------- | --------------------------------- |
-| Savollar, ball chegaralari, inqiroz matni    | `src/core/content.ts`             |
-| Mutaxassislar, narxlar, ularning jadvali     | `src/core/specialists.ts`         |
-| Maqolalar va savol-javob                     | `src/core/articles.ts`            |
-| Boshlang'ich ish vaqti, necha kun ko'rinishi | `src/core/schedule.ts`            |
-| Vazifalar va yutuqlar                        | `src/core/wellness.ts`            |
-| Ranglar                                      | `src/components/ui.tsx`, `COLORS` |
+| Nima                                         | Qayerda                                |
+| -------------------------------------------- | -------------------------------------- |
+| Savollar, ball chegaralari, inqiroz matni    | `src/core/content.ts`                  |
+| Mutaxassislar, narxlar, ularning jadvali     | `src/core/specialists.ts`              |
+| Maqolalar va savol-javob                     | `src/core/articles.ts`                 |
+| Boshlang'ich ish vaqti, necha kun ko'rinishi | `src/core/schedule.ts`                 |
+| Vazifalar va yutuqlar                        | `src/core/wellness.ts`                 |
+| AI xizmatlari va ularning standart modellari | `src/core/aiProviders.ts`, `PROVIDERS` |
+| Ranglar                                      | `src/components/ui.tsx`, `COLORS`      |
 
 Saqlanadigan ma'lumotga yangi maydon qo'shsangiz, `storage.ts`da eski yozuvlar uchun boshlang'ich qiymat bering.
 
