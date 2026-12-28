@@ -82,6 +82,13 @@ export function getActiveBookings(bookings: Booking[]): Booking[] {
   return bookings.filter((item) => item.status !== 'declined');
 }
 
+// A declined time is offered again, so by now another visit may hold it.
+export function isTimeTaken(booking: Booking, bookings: Booking[]): boolean {
+  return getActiveBookings(bookings).some(
+    (item) => item.id !== booking.id && item.day === booking.day && item.time === booking.time,
+  );
+}
+
 export function splitByTime(bookings: Booking[], now: Date) {
   const sorted = [...bookings].sort(
     (a, b) => toDate(a.day, a.time).getTime() - toDate(b.day, b.time).getTime(),

@@ -78,7 +78,10 @@ export function DoctorPanel({ data, now, actions }: Props) {
           <ProfileSection
             profile={profile}
             onSave={actions.saveProfile}
-            onReset={actions.resetAll}
+            onReset={() => {
+              actions.resetAll();
+              setVisit(visit + 1); // the form is opened again with the initial profile
+            }}
           />
         );
     }

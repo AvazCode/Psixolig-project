@@ -10,7 +10,8 @@ const MIN_SECRET_LENGTH = 12;
 const PATTERNS = [
   ['Groq', /gsk_[A-Za-z0-9]{20,}/],
   ['OpenAI yoki Anthropic', /sk-[A-Za-z0-9_-]{20,}/],
-  ['Google', /AIza[A-Za-z0-9_-]{35}/],
+  ['Google', /AIza[A-Za-z0-9_-]{35}|\bAQ\.[A-Za-z0-9_-]{30,}/],
+  ['xAI', /xai-[A-Za-z0-9]{20,}/],
   ['GitHub', /gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}/],
   ['AWS', /AKIA[A-Z0-9]{16}/],
   ['maxfiy kalit fayli', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],

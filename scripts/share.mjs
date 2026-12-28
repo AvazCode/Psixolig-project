@@ -28,7 +28,7 @@ function readKey() {
   if (!existsSync(envFile)) return '';
   return (
     readFileSync(envFile, 'utf8')
-      .match(/^EXPO_PUBLIC_GROQ_API_KEY=(.*)$/m)?.[1]
+      .match(/^\s*EXPO_PUBLIC_GROQ_API_KEY\s*=\s*["']?([^"'\r\n]*)/m)?.[1]
       .trim() ?? ''
   );
 }
@@ -58,6 +58,7 @@ async function readBody(request) {
 
 // Accepts only the two kinds of request the app makes, not arbitrary use of the key.
 async function handleAi(request, response) {
+  if (key === '') return sendJson(response, 404, {});
   const body = await readBody(request);
   const [system, user] = Array.isArray(body?.messages) ? body.messages : [];
   if (!system?.content?.startsWith?.(PROMPT_START) || typeof user?.content !== 'string') {

@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { Button, Chips, ConfirmButton, Page, Tag, ui } from '../components/ui';
 import {
   FORMAT_LABELS,
+  isTimeTaken,
   splitByTime,
   STATUS_LABELS,
   type Booking,
@@ -50,9 +51,13 @@ export function BookingsSection({ bookings, now, onSetStatus }: Props) {
             {item.name}, {item.phone}
           </Text>
           {item.note !== '' && <Text style={ui.muted}>Izoh: {item.note}</Text>}
-          {filterId === 'upcoming' && item.status !== 'confirmed' && (
-            <Button label="Tasdiqlash" onPress={() => onSetStatus(item.id, 'confirmed')} />
-          )}
+          {filterId === 'upcoming' &&
+            item.status !== 'confirmed' &&
+            (isTimeTaken(item, bookings) ? (
+              <Text style={ui.muted}>Bu vaqtga boshqa qabul yozilgan.</Text>
+            ) : (
+              <Button label="Tasdiqlash" onPress={() => onSetStatus(item.id, 'confirmed')} />
+            ))}
           {filterId === 'upcoming' && item.status !== 'declined' && (
             <ConfirmButton
               label="Rad etish"

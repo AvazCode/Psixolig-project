@@ -19,7 +19,10 @@ const SORTS: { id: string; label: string; compare: (a: Listed, b: Listed) => num
   {
     id: 'soonest',
     label: 'Eng yaqin vaqt',
-    compare: (a, b) => (getFirstFreeTime(a) < getFirstFreeTime(b) ? -1 : 1),
+    compare: (a, b) => {
+      const [first, second] = [getFirstFreeTime(a), getFirstFreeTime(b)];
+      return first === second ? 0 : first < second ? -1 : 1; // both can be Infinity
+    },
   },
   { id: 'rating', label: 'Reyting', compare: (a, b) => b.item.rating - a.item.rating },
   { id: 'price', label: 'Arzonroq', compare: (a, b) => a.item.price - b.item.price },

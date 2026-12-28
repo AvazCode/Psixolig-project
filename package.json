@@ -32,7 +32,7 @@
     "typecheck": "tsc --noEmit --noUnusedLocals",
     "secrets": "node scripts/check-secrets.mjs --all",
     "check": "npm run typecheck && npm run lint && npm test && npm run secrets",
-    "prepare": "git config core.hooksPath .githooks"
+    "prepare": "node scripts/enable-hooks.mjs"
   },
   "private": true
 }

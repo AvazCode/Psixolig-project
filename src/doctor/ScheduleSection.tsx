@@ -52,6 +52,9 @@ export function ScheduleSection({ doctorId, schedule, bookings, now, onChange }:
   const totalFree = days.reduce((sum, item) => sum + item.freeCount, 0);
 
   const setClosed = (day: string, times: string[]) => {
+    // Without this a day that has just been closed would give its place to the next open day,
+    // and a second press would close that one too.
+    setSelectedDay(day);
     const today = toDayKey(now);
     const upcoming = Object.entries(schedule.closed).filter(([key]) => key >= today);
     onChange({ closed: { ...Object.fromEntries(upcoming), [day]: times } });
